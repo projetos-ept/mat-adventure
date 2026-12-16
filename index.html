@@ -109,27 +109,113 @@ body {
 
 		<style>
 body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#canvas,#palco{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7778dvh)!important;height:min(56.25vw,100dvh)!important;image-rendering:pixelated}
-#palco,#comandos,#girar{display:none}
-.touch #palco{display:block;touch-action:none}
-.touch #comandos{display:flex;position:fixed;inset:0;pointer-events:none}
-#comandos button{pointer-events:auto;position:absolute;padding:0;min-width:42px;min-height:38px;width:var(--u);height:var(--u);border:2px solid #acccfd;box-shadow:0 3px #302656,inset 0 0 0 3px #211a39;border-radius:32%;font:800 clamp(13px,3.7dvh,21px) system-ui;color:#fff;background:#251f44ea;touch-action:none;-webkit-tap-highlight-color:transparent}
-#comandos .light{color:#ffde78;border-color:#ffdf88}
-#comandos .hit{background:#ffdf88;color:#190e2d;box-shadow:none;transform:translateY(3px)}
-#comandos .defesa{color:#8cfff2;border-color:#5ce9de;background:#112e4ee8}
-#comandos .wide{width:auto;padding:0 .8rem;border-radius:11px;font-size:clamp(12px,3.4dvh,19px)}
+:root{
+ --cena-w:min(100vw,177.777778vh);--cena-h:min(56.25vw,100vh);
+ --pad-escala:1;--pad-opacidade:.85;
+}
+@supports (height:100dvh){
+ :root{--cena-w:min(100vw,177.777778dvh);--cena-h:min(56.25vw,100dvh)}
+}
+/* Toda a interface usa o mesmo retângulo da câmera, em qualquer modo. */
+#canvas,#palco,#comandos{
+ position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:var(--cena-w)!important;height:var(--cena-h)!important;
+ image-rendering:pixelated;touch-action:none
+}
+@supports (height:100dvh){#canvas,#palco,#comandos{top:50dvh}}
+#palco,#comandos,#girar,#comandos button{display:none}
+.touch #palco,.celular #palco{display:block;z-index:2}
+#comandos{
+ display:block;pointer-events:none;overflow:hidden;z-index:3;
+ --u:clamp(min(42px,calc(var(--cena-h)*.154)),calc(var(--cena-h)*.14*var(--pad-escala)),min(calc(var(--cena-h)*.166),88px));
+ --folga:clamp(4px,calc(var(--cena-h)*.018),11px);
+ --l:calc(var(--folga) + max(0px,env(safe-area-inset-left,0px) - (100vw - var(--cena-w))/2));
+ --r:calc(var(--folga) + max(0px,env(safe-area-inset-right,0px) - (100vw - var(--cena-w))/2));
+ --b:calc(var(--folga) + max(0px,env(safe-area-inset-bottom,0px) - (100vh - var(--cena-h))/2));
+ --alto:max(env(safe-area-inset-top,0px),calc(var(--cena-h)*.192))
+}
+@supports (height:100dvh){
+ #comandos{--b:calc(var(--folga) + max(0px,env(safe-area-inset-bottom,0px) - (100dvh - var(--cena-h))/2))}
+}
+.touch.acao #comandos .jogar,.touch.habilidades #comandos .poder,
+.celular.acao #comandos #pausa,.celular.acao #comandos #ampliar,.touch[data-modo=portal] #comandos #entrar,
+.celular[data-modo=resultado] #comandos .fim,.touch[data-modo=resultado] #comandos .fim,
+.touch[data-modo=capa] #comandos #ampliar,.celular[data-modo=capa] #comandos #ampliar{display:flex}
+#comandos button,#girar button{
+ appearance:none;box-sizing:border-box;margin:0;border:none;padding:0;cursor:pointer;
+ -webkit-tap-highlight-color:transparent;touch-action:none;pointer-events:auto;
+ font:750 clamp(10px,calc(var(--u,56px)*.21),16px)/1 system-ui,sans-serif;
+ color:#fff;text-shadow:0 1px #060421;align-items:center;justify-content:center;
+ gap:2px;flex-direction:column;isolation:isolate
+}
+#comandos button{
+ --tinta:#d8e1ff;--placa:#24194b;--corte:18%;position:absolute;
+ width:var(--u);height:var(--u);opacity:var(--pad-opacidade);
+ background:var(--tinta);clip-path:var(--forma);
+ --forma:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte));
+ transition:transform 55ms ease-out,opacity 65ms linear
+}
+#comandos button::before,#comandos button::after{
+ content:"";position:absolute;clip-path:var(--forma);pointer-events:none;z-index:-1
+}
+#comandos button::before{inset:2px;background:#0e0a23}
+#comandos button::after{inset:4px;background:linear-gradient(#ffffff18 8%,transparent 9% 88%,#0a062d8a 89%),var(--placa)}
+#comandos svg{width:44%;height:44%;fill:currentColor;color:var(--tinta);pointer-events:none}
+#comandos button.hit,#comandos button:active{transform:scale(.88);opacity:1;color:#10092b;text-shadow:none;background:white}
+#comandos button.hit::after,#comandos button:active::after{background:var(--tinta)}
+#comandos button.hit svg,#comandos button.hit .valor{color:#11092d}
+#comandos button:focus-visible{background:white;opacity:1}
+#comandos .seta{bottom:var(--b);--placa:#182148;--tinta:#c8e6ff;--corte:14%}
+#comandos .seta svg{width:48%;height:48%}
+#comandos #esquerda{left:var(--l)}
+#comandos #direita{left:calc(var(--l) + 1.10 * var(--u))}
+#comandos #descer{left:var(--l);bottom:calc(var(--b) + 1.1 * var(--u));--placa:#162442}
+#comandos #pular{
+ --tinta:#ffdf80;--placa:#563260;--corte:29%;width:calc(1.52 * var(--u));height:calc(1.52 * var(--u));
+ right:var(--r);bottom:var(--b);font-size:clamp(11px,calc(.265 * var(--u)),18px)
+}
+#comandos #pular svg{width:50%;height:41%}
+#comandos .habilidade{
+ --corte:24%;width:calc(1.08 * var(--u));height:calc(1.08 * var(--u));
+ right:calc(var(--r) + var(--x) * var(--u));bottom:calc(var(--b) + var(--y) * var(--u));
+ padding-bottom:calc(.09 * var(--u));gap:1px;letter-spacing:-.025em
+}
+#comandos #disparar{--x:2.35;--y:.08;--tinta:#e0b0ff;--placa:#402466}
+#comandos #impulso{--x:2.1;--y:1.22;--tinta:#80e8ff;--placa:#11385a}
+#comandos #escudo{--x:1.22;--y:2.1;--tinta:#79ffcf;--placa:#124747}
+#comandos #especial{--x:.08;--y:2.35;--tinta:#ffa7b7;--placa:#55203e}
+#comandos .icone{display:flex;align-items:center;justify-content:center;width:95%;height:41%;gap:1px}
+#comandos .icone svg{height:100%;width:48%}
+#comandos .medindo .icone svg{width:31%}
+#comandos .valor{font-variant-numeric:tabular-nums;color:white;font-weight:900;white-space:nowrap;letter-spacing:-.03em}
+#comandos .trilho,#comandos .cargas{position:absolute;bottom:14%;width:52%;height:max(3px,6%);background:#090821}
+#comandos .trilho i{display:block;height:100%;background:var(--tinta);transform-origin:left;transform:scaleX(var(--cheio,1))}
+#comandos .cargas{display:flex;gap:3px;background:none}
+#comandos .cargas i{flex:1;background:#9185aa}
+#comandos .cargas i.cheia{background:#ffdf73;box-shadow:0 0 3px #ffb349}
+#comandos .vazio:not(.hit){--tinta:#ada6c6!important;--placa:#211b39!important}
+#comandos .ativo:not(.hit){--placa:#15655c!important;opacity:1}
+#comandos .urgente:not(.hit){--tinta:#ff9369!important;--placa:#632544!important}
+#comandos button.util{--placa:#151734;width:clamp(36px,calc(.83 * var(--u)),59px);height:clamp(36px,calc(.83 * var(--u)),59px)}
+#comandos #pausa{left:var(--l);bottom:min(calc(var(--b) + 2.43 * var(--u)),calc(.63 * var(--cena-h)))}
+#comandos #ampliar{right:var(--r);top:var(--alto)}
+#comandos .largo{--corte:10px;bottom:var(--b);width:max-content;height:clamp(39px,calc(var(--u)*.87),60px);padding:0 1.3em;font-size:clamp(12px,calc(.26 * var(--u)),18px);flex-direction:row;gap:7px}
+#comandos #entrar{--tinta:#ffe17b;--placa:#582861;left:50%;translate:-50%;opacity:1}
+#comandos #entrar svg{width:1.35em;height:1.35em}
+#comandos #menu{left:var(--l)}
+#comandos #repetir{right:var(--r);--tinta:#ffe17b}
 #status:before{content:"Aventura Matemática";color:#ffdb72;font-weight:800;font-size:clamp(24px,6vw,54px)}
 #status-progress{accent-color:#ffd671}
-:root{--u:clamp(44px,min(14dvh,7.8vw),78px);--l:max(6px,env(safe-area-inset-left));--r:max(6px,env(safe-area-inset-right))}
-.touch.acao #canvas,.touch.acao #palco{width:min(calc(100vw - 2.24 * var(--u)),177.7778dvh)!important;height:min(calc(56.25vw - 1.26 * var(--u)),100dvh)!important}
 @media(orientation:portrait){
-.touch #girar{position:fixed;inset:0;background:radial-gradient(circle at 50% 43%,#382c6e,#100c24 70%);z-index:99;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12vw}
-.touch #girar strong{color:#ffde78;font-size:26px;margin-bottom:10px}
-.touch #girar div{font-size:70px;margin-bottom:15px}
+ .celular #girar{position:fixed;inset:0;background:radial-gradient(circle at 50% 43%,#382c6e,#100c24 70%);z-index:99;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12vw;gap:14px}
+ #girar strong{color:#ffde78;font-size:26px}
+ #girar div{font-size:70px;margin-bottom:15px}
+ #girar button{background:#302559;border:2px solid #ffd269;border-radius:8px;padding:13px 20px;font-size:16px;color:#ffdf84}
 }
+#comandos button[hidden],#girar button[hidden]{display:none!important}
 </style>
-<div id="palco"></div><div id="comandos"></div>
-<div id="girar"><div>↻</div><strong>Gire o celular</strong>A aventura só pode ser jogada na horizontal.</div>
+<div id="palco"></div><div id="comandos" role="group" aria-label="Controles do jogo"></div>
+<div id="girar"><div>↻</div><strong>Gire o celular</strong>A aventura só pode ser jogada na horizontal.<button id="ampliar-retrato" type="button">Tela cheia</button></div>
 <script>
 (()=>{
 const original=window.fetch.bind(window)
@@ -139,85 +225,247 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
+ if(!wasm)url.searchParams.set('v','5e4c500cb9dd8fe1')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':tipo}})
 }
-const tela=document.body,palco=document.getElementById('palco'),botoes=document.getElementById('comandos')
-const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
-tela.classList.toggle('touch',touch)
-const dedos=new Map(),fila=[]
-let estado='',borda=0
-function reset(){dedos.clear();fila.length=0;borda=0;botoes.querySelectorAll('button').forEach(b=>b.classList.remove('hit'))}
-const pad=window.matPad={touch,
- get podeAmpliar(){return !!document.fullscreenEnabled},
- get cheia(){return !!document.fullscreenElement},
- alternarTela(){if(!document.fullscreenEnabled)return
-   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
-   else document.documentElement.requestFullscreen().catch(()=>{})
+const corpo=document.body, palco=document.getElementById('palco'), grupo=document.getElementById('comandos')
+const retrato=document.getElementById('ampliar-retrato')
+const celular=matchMedia('(pointer:coarse) and (hover:none)').matches
+corpo.classList.toggle('celular',celular)
+const tamanhos=[.86,1,1.16], opacidades=[.45,.65,.85,1]
+const padrao=[0,1,2,0], chave='aventura.controles.v1'
+let preferencias
+try{preferencias=JSON.parse(localStorage.getItem(chave))}catch{}
+let estado='', automatico=celular, borda=0
+const dedos=new Map(), fila=[], controles=new Map()
+const icones={
+ esquerda:'M3 8 13 1v14z', direita:'M13 8 3 1v14z', descer:'M1 5h14l-7 8z',
+ pular:'M0 8 8 1l8 7h-5v4H5V8zM5 13h6v2H5z',
+ impulso:'M1 2h4l5 6-5 6H1l5-6zM7 2h4l5 6-5 6H7l5-6z',
+ escudo:'M8 1 15 3v5l-2 4-5 3-5-3-2-4V3zM8 4 4 5v3l1 2 3 2z',
+ especial:'M2 2h12v3l-7 6h7v3H2v-3l7-6H2z',
+ disparar:'M8 0l2 5 6 2-5 3-1 6-4-5-6 1 4-5-2-5 5 2z',
+ pausa:'M3 2h4v12H3zM9 2h4v12H9z',
+ ampliar:'M1 1h6v2H3v4H1zM9 1h6v6h-2V3H9zM1 9h2v4h4v2H1zM13 9h2v6H9v-2h4z',
+ sair:'M1 5h4V1h2v6H1zM9 1h2v4h4v2H9zM1 9h6v6H5v-4H1zM9 9h6v2h-4v4H9z',
+ entrar:'M0 7h7V3l6 5-6 5V9H0zM11 1h5v14h-5v-2h3V3h-3z'
+}
+const svg=nome=>'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+icones[nome]+'"/></svg>'
+function mascara(){
+ let valor=0
+ for(const d of dedos.values())valor|=d.bits
+ return valor
+}
+function ilustrar(){
+ const valor=mascara()
+ for(const [bit,b] of controles)b.classList.toggle('hit',!!(valor&bit))
+}
+function limpar(){
+ dedos.clear();fila.length=0;borda=0
+ ilustrar()
+}
+function preferir(i,x,max){return Number.isInteger(x)&&x>=0&&x<=max?x:padrao[i]}
+function mostrar(){
+ const ativo=pad.modo===1||(pad.modo===0&&automatico)
+ if(pad.touch===ativo)return
+ limpar()
+ pad.touch=ativo
+ corpo.classList.toggle('touch',ativo)
+}
+function ajustar(modo,tamanho,opacidade,vibrar,gravar=true){
+ pad.modo=preferir(0,modo,2)
+ pad.tamanho=preferir(1,tamanho,2)
+ pad.opacidade=preferir(2,opacidade,3)
+ pad.vibrar=preferir(3,vibrar,1)
+ grupo.style.setProperty('--pad-escala',tamanhos[pad.tamanho])
+ grupo.style.setProperty('--pad-opacidade',opacidades[pad.opacidade])
+ if(gravar)try{localStorage.setItem(chave,JSON.stringify([pad.modo,pad.tamanho,pad.opacidade,pad.vibrar]))}catch{}
+ mostrar()
+}
+const pad=window.matPad={
+ touch:false,ajustar,temVibracao:typeof navigator.vibrate==='function',
+ get podeAmpliar(){return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled)},
+ get cheia(){return !!(document.fullscreenElement||document.webkitFullscreenElement)},
+ alternarTela(){
+  if(!pad.podeAmpliar)return
+  const alvo=pad.cheia?document:document.documentElement
+  const metodo=pad.cheia?(document.exitFullscreen||document.webkitExitFullscreen):(alvo.requestFullscreen||alvo.webkitRequestFullscreen)
+  if(metodo)Promise.resolve(metodo.call(alvo)).catch(()=>{})
  },
- get vertical(){return (touch&&innerHeight>=innerWidth)||document.hidden},
- ler(){let valor=borda;borda=0;for(const tecla of dedos.values())valor|=tecla;return valor},
+ get vertical(){return (celular&&innerHeight>=innerWidth)||document.hidden},
+ // Metade baixa = estado atual, metade alta = início de um novo aperto.
+ ler(){const v=mascara()|(borda<<8);borda=0;return v},
  texto:'',x:0,y:0,
  acao(){const e=fila.shift();if(!e)return '';Object.assign(this,e);return e.id},
- tela(s){if(!touch)return; const antes=estado;estado=s;document.body.dataset.modo=s
- const jogo=['jogo','portal','chuva'].includes(s)
- tela.classList.toggle('acao',jogo)
- reset()
- botoes.replaceChildren()
- const L='var(--l)',R='var(--r)',esp='calc(var(--u) + 14px)',alto='calc(2 * var(--u) + 22px)'
- function bot(txt,cmd,side,x,y,estilo='',top=false){
-  const b=document.createElement('button');b.type='button';b.textContent=txt;b.className=estilo;b.style[side]=x;b.style[top?'top':'bottom']=y
-  b.onpointerdown=e=>{
-   e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);b.classList.add('hit')
-   if(typeof cmd==='number'){dedos.set(e.pointerId,cmd);borda|=(cmd<<7)|cmd}
-   else if(cmd==='tela'){pad.alternarTela()}
-   else fila.push({id:cmd})
-  }
-  botoes.append(b)
- }
- if(jogo){
-  bot('◀',1,'left',L,'8px')
-  bot('▶',2,'left','calc(var(--l) + var(--u) + 6px)','8px')
-  if(s!=='chuva')bot('↓',64,'left',L,esp)
-  bot('↑',4,'right',R,'8px','light')
-  if(s!=='chuva'){
-   bot('S',32,'right',R,esp)
-   bot('C','escudo','right','calc(var(--r) + var(--u) + 6px)',esp,'defesa')
-   bot('X',8,'right','calc(var(--r) + var(--u) + 6px)','8px')
-   bot('Z',16,'right',R,alto,'light')
-   bot('Ⅱ','pausa','left',L,'6px','',true)
-   if(s==='portal')bot('Entrar','ok','left','calc(50% - 48px)','6px','wide light')
-  }
- }else if(s==='resultado'){
-   bot('Jogar de novo','ok','right',R,'5px','wide light')
-   bot('Menu','pausa','left',L,'5px','wide')
- } else if(s==='capa'){bot('⛶','tela','right',R,'5px')}
- }
+ tela(s){
+  const andar=s==='jogo'||s==='portal'
+  // Entrar no alcance do portal não solta os dedos que já estão no controle.
+  if(!(andar&&(estado==='jogo'||estado==='portal')))limpar()
+  estado=s
+  corpo.dataset.modo=s
+  corpo.classList.toggle('acao',andar||s==='chuva')
+  corpo.classList.toggle('habilidades',andar)
+ },
+ recursos
 }
+ajustar(preferencias?.[0],preferencias?.[1],preferencias?.[2],preferencias?.[3],false)
+function vibrar(){
+ if(pad.vibrar&&pad.temVibracao)navigator.vibrate(12)
+}
+function trocar(d,bits){
+ if(d.bits===bits)return
+ const novos=bits&~mascara()
+ d.bits=bits
+ borda|=novos
+ if(novos)vibrar()
+ ilustrar()
+}
+function botao(id,nome,classes,acao,legenda=false){
+ const b=document.createElement('button')
+ b.type='button';b.id=id;b.className=classes
+ b.setAttribute('aria-label',nome)
+ let conteudo=icones[id]?svg(id):''
+ if(b.classList.contains('habilidade')){
+  conteudo='<span class="icone">'+conteudo+'<span class="valor"></span></span>'
+  conteudo+=id==='especial'?'<span class="cargas"><i></i><i></i><i></i></span>':'<span class="trilho"><i></i></span>'
+ }
+ if(legenda)conteudo+='<span>'+nome+'</span>'
+ b.innerHTML=conteudo
+ if(typeof acao==='number'){b.dataset.bit=acao;controles.set(acao,b)}
+ b.addEventListener('pointerdown',e=>{
+  if(pad.vertical||e.button!==0)return
+  e.preventDefault();e.stopPropagation()
+  b.setPointerCapture(e.pointerId)
+  if(typeof acao==='number'){
+   const d={origem:acao,bits:0}
+   dedos.set(e.pointerId,d)
+   trocar(d,acao)
+  }else{
+   vibrar()
+   if(acao==='tela')pad.alternarTela()
+   else fila.push({id:acao})
+  }
+ })
+ grupo.append(b)
+ return b
+}
+botao('esquerda','Esquerda','jogar seta',1)
+botao('direita','Direita','jogar seta',2)
+botao('descer','Descer','poder seta',64)
+botao('pular','Pular','jogar',4,true)
+const disparar=botao('disparar','Disparar','poder habilidade',32,true)
+const impulso=botao('impulso','Impulso','poder habilidade',8,true)
+const escudo=botao('escudo','Escudo','poder habilidade',128,true)
+const especial=botao('especial','Pulso Z','poder habilidade',16,true)
+botao('pausa','Pausar','jogar util','pausa')
+const ampliar=botao('ampliar','Tela cheia','jogar util','tela')
+botao('entrar','Entrar','largo','ok',true)
+botao('menu','Menu','fim largo','pausa',true)
+botao('repetir','Jogar de novo','fim largo','ok',true)
+function telaCheia(){
+ const nome=pad.cheia?'Sair da tela cheia':'Tela cheia'
+ ampliar.hidden=retrato.hidden=!pad.podeAmpliar
+ ampliar.setAttribute('aria-label',nome)
+ ampliar.innerHTML=svg(pad.cheia?'sair':'ampliar')
+ retrato.textContent=nome
+}
+retrato.addEventListener('click',pad.alternarTela)
+document.addEventListener('fullscreenchange',telaCheia)
+document.addEventListener('webkitfullscreenchange',telaCheia)
+telaCheia()
+function medidor(b,valor,fracao,estilo){
+ const span=b.querySelector('.valor')
+ if(span.textContent!==valor)span.textContent=valor
+ b.classList.toggle('medindo',!!valor)
+ b.style.setProperty('--cheio',Math.min(1,Math.max(0,fracao)))
+ for(const s of ['vazio','ativo','urgente'])b.classList.toggle(s,s===estilo)
+}
+const magias=['Brasa','Gelo','Leque','Cometa','Bumerangue','Estrela','Nova','Raio']
+const runas=[
+ 'M8 0l4 5v3l2-2v5l-3 4H5l-3-4V6l3 2V5zM8 8l-2 4 2 2 2-2z',
+ 'M7 0h2v5l4-3 1 2-5 4 5 4-1 2-4-3v5H7v-5l-4 3-1-2 5-4-5-4 1-2 4 3z',
+ 'M1 4l2-2 7 8-2 2zM6 1h4v8H7zM11 3l3-1 1 2-5 8-2-2zM6 12h5v3H6z',
+ 'M0 0l9 5h3l4 4v4l-3 3H8l-3-3V9zM8 10l3 3 2-2-3-3zM0 5l4 4v3zM6 0l7 3h-3z',
+ 'M1 1h4l10 6v3l-10 5H1l8-7z',
+ icones.disparar,
+ 'M7 0h2l1 5 4-3-3 4 5 1v2l-5 1 3 4-4-3-1 5H7l-1-5-4 3 3-4-5-1V7l5-1-3-4 4 3z',
+ 'M8 0h6L9 6h5L4 16l2-7H2z'
+]
+const cores=['#ff9e72','#99e5ff','#c692ff','#70f6f8','#86efae','#ffe677','#ffa4d8','#ffdc79']
+function recursos(x,c,duracao,protegido,z,cargas,magia,tipo){
+ // Tempos em décimos. As simulações e as recargas permanecem no Godot.
+ const s=n=>n?Math.ceil(n/10)+'s':''
+ medidor(impulso,s(x),1-x/50,x?'recarga':'')
+ medidor(escudo,s(protegido||c),protegido?protegido/20:1-c/duracao,protegido?'ativo':'')
+ medidor(especial,s(z),1-z/600,!cargas&&!z?'vazio':'')
+ especial.querySelectorAll('.cargas i').forEach((el,i)=>el.classList.toggle('cheia',i<cargas))
+ especial.setAttribute('aria-description',cargas+' de 3 cargas'+(z?', recarga '+s(z):''))
+ medidor(disparar,s(magia),magia/300,!magia?'vazio':magia<=50?'urgente':'')
+ const id=magia?tipo:-1
+ if(disparar.dataset.magia!==String(id)){
+  disparar.dataset.magia=id
+  disparar.querySelector('path').setAttribute('d',runas[id]||icones.disparar)
+  disparar.style.setProperty('--tinta',cores[id]||'#e0b0ff')
+ }
+ disparar.setAttribute('aria-description',magia?magias[tipo]+', '+s(magia):'Colete uma caixa de magia')
+}
+recursos(0,0,200,0,0,0,0,0)
+// Arrastar de Pular até uma habilidade mantém o salto pressionado e libera o outro polegar.
+grupo.addEventListener('pointermove',e=>{
+ const d=dedos.get(e.pointerId)
+ if(!d||!(d.origem&7))return
+ const alvo=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
+ const bit=Number(alvo?.dataset.bit||0)
+ if(d.origem===4){
+  const habilidade=bit&(8|16|32|128)
+  // A animação encolhe o botão. Não solte o disparo por uma tremida na borda.
+  if(!habilidade&&(d.bits&~4)){
+   const r=controles.get(d.bits&~4).getBoundingClientRect(),folga=r.width*.12
+   if(e.clientX>r.left-folga&&e.clientX<r.right+folga&&e.clientY>r.top-folga&&e.clientY<r.bottom+folga)return
+  }
+  trocar(d,4|habilidade)
+ }
+ else if(bit===1||bit===2)trocar(d,bit)
+})
+function soltar(e){
+ if(!dedos.delete(e.pointerId))return
+ ilustrar()
+}
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,soltar,true)
 palco.addEventListener('pointerdown',e=>{
  e.preventDefault()
  if(pad.vertical)return
- let r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
- if(estado==='menu'&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
-   let nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
-   if(txt!==null)fila.push({id:nome?'nome':'codigo',texto:txt});return
+ const r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
+ if(estado==='menu'&&pad.touch&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
+   const nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
+   if(txt!==null)fila.push({id:nome?'nome':'codigo',texto:txt})
+   return
  }
- if((estado==='pergunta'||estado==='enviado')&&y>=186&&x<160){
+ if((estado==='pergunta'||estado==='enviado')&&y>=186&&x<160&&pad.touch){
    fila.push({id:x<104||estado==='enviado'?'ajuda':'trocar'});return
  }
  fila.push({id:'toque',x,y})
 })
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,e=>{dedos.delete(e.pointerId);e.target.classList?.remove('hit')},true)
-addEventListener('blur',reset);addEventListener('resize',reset)
-document.addEventListener('visibilitychange',reset)
+addEventListener('keydown',e=>{
+ if(pad.modo===0&&!e.repeat&&!e.altKey&&!e.ctrlKey&&/^(Arrow|Key[ADWCSXZ]|Space)/.test(e.code)){
+  automatico=false;mostrar()
+ }
+},true)
+addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&!automatico){automatico=true;mostrar()}
+},true)
+addEventListener('blur',limpar);addEventListener('resize',limpar)
+document.addEventListener('visibilitychange',limpar)
 document.addEventListener('contextmenu',e=>e.preventDefault())
 })()
 </script>
+
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16742840,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16746808,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
