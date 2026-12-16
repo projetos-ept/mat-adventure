@@ -225,7 +225,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','5e4c500cb9dd8fe1')
+ if(!wasm)url.searchParams.set('v','9711a7c699d4a658')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -239,7 +239,7 @@ const tamanhos=[.86,1,1.16], opacidades=[.45,.65,.85,1]
 const padrao=[0,1,2,0], chave='aventura.controles.v1'
 let preferencias
 try{preferencias=JSON.parse(localStorage.getItem(chave))}catch{}
-let estado='', automatico=celular, borda=0
+let estado='', automatico=celular, borda=0, mantidos=0
 const dedos=new Map(), fila=[], controles=new Map()
 const icones={
  esquerda:'M3 8 13 1v14z', direita:'M13 8 3 1v14z', descer:'M1 5h14l-7 8z',
@@ -254,12 +254,14 @@ const icones={
  entrar:'M0 7h7V3l6 5-6 5V9H0zM11 1h5v14h-5v-2h3V3h-3z'
 }
 const svg=nome=>'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+icones[nome]+'"/></svg>'
-function mascara(){
+function mascara(){return mantidos}
+function recalcular(){
  let valor=0
  for(const d of dedos.values())valor|=d.bits
- return valor
+ mantidos=valor
 }
 function ilustrar(){
+ recalcular()
  const valor=mascara()
  for(const [bit,b] of controles)b.classList.toggle('hit',!!(valor&bit))
 }
@@ -298,6 +300,8 @@ const pad=window.matPad={
  get vertical(){return (celular&&innerHeight>=innerWidth)||document.hidden},
  // Metade baixa = estado atual, metade alta = início de um novo aperto.
  ler(){const v=mascara()|(borda<<8);borda=0;return v},
+ // Uma chamada, só um inteiro. 16 bits de controle e três sinalizadores.
+ leitura(){return pad.ler()|(pad.touch?65536:0)|(pad.vertical?131072:0)|(fila.length?262144:0)},
  texto:'',x:0,y:0,
  acao(){const e=fila.shift();if(!e)return '';Object.assign(this,e);return e.id},
  tela(s){
@@ -311,6 +315,49 @@ const pad=window.matPad={
  },
  recursos
 }
+const parametros=new URLSearchParams(location.search)
+pad.debug=parametros.get('debug')==='1'
+pad.fps=parametros.get('fps')==='30'?30:60
+pad.celular=celular
+if(pad.debug){
+ const info=document.createElement('output')
+ info.style.cssText='position:fixed;pointer-events:none;left:50%;bottom:max(env(safe-area-inset-bottom,0px),4px);transform:translateX(-50%);background:#0b0a21e8;color:#b8ffdf;padding:3px 6px;z-index:12;white-space:pre;text-align:center;font:bold clamp(9px,1.45vw,14px)/1.15 monospace'
+ info.textContent='Carregando…'
+ document.body.append(info)
+ let total=0,soma=0,min=Infinity,anterior='',instante=performance.now()
+ const painel=pad.diag={}
+ window.addEventListener('error',()=>{info.textContent='Erro no navegador • '+anterior})
+ pad.amostra=(quadros,ms,pico,objetos,ativos,memoria,tempo,evento,x,fisica,desenho)=>{
+  const fase=corpo.dataset.modo,agora=performance.now()
+  if(fase!==anterior){
+   if(fase==='capa'||(fase==='jogo'&&['historia','menu','capa'].includes(anterior))){min=Infinity;total=soma=0}
+   anterior=fase
+  }
+  const fps=quadros*1000/ms
+  total+=quadros;soma+=ms;min=Math.min(fps,min)
+  const wasm=typeof engine!=='undefined'?engine.rtenv?.HEAPU8?.byteLength:0
+  const js=performance.memory?.usedJSHeapSize
+  const mb=n=>n?Math.round(n/1048576):0
+  Object.assign(painel,{fase,fps:+fps.toFixed(1),quadros,ms,pico,objetos,ativos,tempo,x,evento,wasm:mb(wasm),js:mb(js),godot:mb(memoria),fisica,desenho,pausa:Math.round(agora-instante)})
+  instante=agora
+  let mem=wasm?'WASM '+mb(wasm)+' MiB':memoria?'Godot '+mb(memoria)+' MiB':''
+  if(js)mem+=' JS '+mb(js)+' MiB'
+  info.textContent=fps.toFixed(1)+' FPS  '+(ms/quadros).toFixed(1)+' ms  pico '+pico+' ms\n'+(mem||'Memória indisponível')+'\n'+objetos+' objetos  '+ativos+' ativos  '+fase+'\nMédia '+(1000*total/soma).toFixed(1)+'  mín '+min.toFixed(1)+'  '+evento
+  info.style.bottom=fase==='portal'||fase==='capa'?'25%':'max(env(safe-area-inset-bottom,0px),4px)'
+  if(fase==='pergunta'||fase==='enviado'||fase==='opcoes'){
+   info.style.bottom='auto';info.style.top='0'
+   info.textContent=fps.toFixed(1)+' FPS  '+(ms/quadros).toFixed(1)+' ms  '+mem+'  '+ativos+' ativos'
+  }else info.style.removeProperty('top')
+ }
+ document.getElementById('canvas').addEventListener('webglcontextlost',()=>{info.textContent='WebGL interrompido • '+anterior})
+}
+// O foco pode estar no corpo ou no controle de tela cheia de um notebook.
+addEventListener('keydown',e=>{
+ if(estado!=='capa'||pad.vertical||e.repeat||e.altKey||e.metaKey||e.ctrlKey||!['Enter','NumpadEnter','Space'].includes(e.code))return
+ e.preventDefault();e.stopImmediatePropagation()
+ document.getElementById('canvas').focus({preventScroll:true})
+ fila.push({id:'ok'})
+},true)
 ajustar(preferencias?.[0],preferencias?.[1],preferencias?.[2],preferencias?.[3],false)
 function vibrar(){
  if(pad.vibrar&&pad.temVibracao)navigator.vibrate(12)
@@ -438,6 +485,11 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEve
 palco.addEventListener('pointerdown',e=>{
  e.preventDefault()
  if(pad.vertical)return
+ if(estado==='capa'){
+  document.getElementById('canvas').focus({preventScroll:true})
+  fila.push({id:'ok'})
+  return
+ }
  const r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
  if(estado==='menu'&&pad.touch&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
    const nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
@@ -465,7 +517,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16746808,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16755768,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
