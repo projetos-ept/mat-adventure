@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+	<head><link rel="icon" href="index.png">
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<title>Aventura Matemática</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #181029;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		
+	</head>
+	<body>
+		<canvas id="canvas" width="768" height="432">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<style>
+body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#canvas,#palco{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7778dvh)!important;height:min(56.25vw,100dvh)!important;image-rendering:pixelated}
+#palco,#comandos,#girar{display:none}
+.touch #palco{display:block;touch-action:none}
+.touch #comandos{display:flex;position:fixed;inset:0;pointer-events:none}
+#comandos button{pointer-events:auto;position:absolute;padding:0;min-width:42px;min-height:38px;width:var(--u);height:var(--u);border:2px solid #acccfd;box-shadow:0 3px #302656,inset 0 0 0 3px #211a39;border-radius:32%;font:800 clamp(13px,3.7dvh,21px) system-ui;color:#fff;background:#251f44ea;touch-action:none;-webkit-tap-highlight-color:transparent}
+#comandos .light{color:#ffde78;border-color:#ffdf88}
+#comandos .hit{background:#ffdf88;color:#190e2d;box-shadow:none;transform:translateY(3px)}
+#comandos .defesa{color:#8cfff2;border-color:#5ce9de;background:#112e4ee8}
+#comandos .wide{width:auto;padding:0 .8rem;border-radius:11px;font-size:clamp(12px,3.4dvh,19px)}
+#status:before{content:"Aventura Matemática";color:#ffdb72;font-weight:800;font-size:clamp(24px,6vw,54px)}
+#status-progress{accent-color:#ffd671}
+:root{--u:clamp(44px,min(14dvh,7.8vw),78px);--l:max(6px,env(safe-area-inset-left));--r:max(6px,env(safe-area-inset-right))}
+.touch.acao #canvas,.touch.acao #palco{width:min(calc(100vw - 2.24 * var(--u)),177.7778dvh)!important;height:min(calc(56.25vw - 1.26 * var(--u)),100dvh)!important}
+@media(orientation:portrait){
+.touch #girar{position:fixed;inset:0;background:radial-gradient(circle at 50% 43%,#382c6e,#100c24 70%);z-index:99;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12vw}
+.touch #girar strong{color:#ffde78;font-size:26px;margin-bottom:10px}
+.touch #girar div{font-size:70px;margin-bottom:15px}
+}
+</style>
+<div id="palco"></div><div id="comandos"></div>
+<div id="girar"><div>↻</div><strong>Gire o celular</strong>A aventura só pode ser jogada na horizontal.</div>
+<script>
+(()=>{
+const original=window.fetch.bind(window)
+window.fetch=async(input,opts)=>{
+ const raw=typeof input==='string'?input:input.url||String(input)
+ const url=new URL(raw,location.href)
+ if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
+ const wasm=url.pathname.endsWith('.wasm')
+ url.pathname+='.bin'
+ const r=await original(url,opts)
+ if(!r.ok)return r
+ const tipo=wasm?'application/wasm':'application/octet-stream'
+ return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':tipo}})
+}
+const tela=document.body,palco=document.getElementById('palco'),botoes=document.getElementById('comandos')
+const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+tela.classList.toggle('touch',touch)
+const dedos=new Map(),fila=[]
+let estado='',borda=0
+function reset(){dedos.clear();fila.length=0;borda=0;botoes.querySelectorAll('button').forEach(b=>b.classList.remove('hit'))}
+const pad=window.matPad={touch,
+ get podeAmpliar(){return !!document.fullscreenEnabled},
+ get cheia(){return !!document.fullscreenElement},
+ alternarTela(){if(!document.fullscreenEnabled)return
+   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+   else document.documentElement.requestFullscreen().catch(()=>{})
+ },
+ get vertical(){return (touch&&innerHeight>=innerWidth)||document.hidden},
+ ler(){let valor=borda;borda=0;for(const tecla of dedos.values())valor|=tecla;return valor},
+ texto:'',x:0,y:0,
+ acao(){const e=fila.shift();if(!e)return '';Object.assign(this,e);return e.id},
+ tela(s){if(!touch)return; const antes=estado;estado=s;document.body.dataset.modo=s
+ const jogo=['jogo','portal','chuva'].includes(s)
+ tela.classList.toggle('acao',jogo)
+ reset()
+ botoes.replaceChildren()
+ const L='var(--l)',R='var(--r)',esp='calc(var(--u) + 14px)',alto='calc(2 * var(--u) + 22px)'
+ function bot(txt,cmd,side,x,y,estilo='',top=false){
+  const b=document.createElement('button');b.type='button';b.textContent=txt;b.className=estilo;b.style[side]=x;b.style[top?'top':'bottom']=y
+  b.onpointerdown=e=>{
+   e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);b.classList.add('hit')
+   if(typeof cmd==='number'){dedos.set(e.pointerId,cmd);borda|=(cmd<<7)|cmd}
+   else if(cmd==='tela'){pad.alternarTela()}
+   else fila.push({id:cmd})
+  }
+  botoes.append(b)
+ }
+ if(jogo){
+  bot('◀',1,'left',L,'8px')
+  bot('▶',2,'left','calc(var(--l) + var(--u) + 6px)','8px')
+  if(s!=='chuva')bot('↓',64,'left',L,esp)
+  bot('↑',4,'right',R,'8px','light')
+  if(s!=='chuva'){
+   bot('S',32,'right',R,esp)
+   bot('C','escudo','right','calc(var(--r) + var(--u) + 6px)',esp,'defesa')
+   bot('X',8,'right','calc(var(--r) + var(--u) + 6px)','8px')
+   bot('Z',16,'right',R,alto,'light')
+   bot('Ⅱ','pausa','left',L,'6px','',true)
+   if(s==='portal')bot('Entrar','ok','left','calc(50% - 48px)','6px','wide light')
+  }
+ }else if(s==='resultado'){
+   bot('Jogar de novo','ok','right',R,'5px','wide light')
+   bot('Menu','pausa','left',L,'5px','wide')
+ } else if(s==='capa'){bot('⛶','tela','right',R,'5px')}
+ }
+}
+palco.addEventListener('pointerdown',e=>{
+ e.preventDefault()
+ if(pad.vertical)return
+ let r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
+ if(estado==='menu'&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
+   let nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
+   if(txt!==null)fila.push({id:nome?'nome':'codigo',texto:txt});return
+ }
+ if((estado==='pergunta'||estado==='enviado')&&y>=186&&x<160){
+   fila.push({id:x<104||estado==='enviado'?'ajuda':'trocar'});return
+ }
+ fila.push({id:'toque',x,y})
+})
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,e=>{dedos.delete(e.pointerId);e.target.classList?.remove('hit')},true)
+addEventListener('blur',reset);addEventListener('resize',reset)
+document.addEventListener('visibilitychange',reset)
+document.addEventListener('contextmenu',e=>e.preventDefault())
+})()
+</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16742840,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
