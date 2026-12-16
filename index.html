@@ -206,9 +206,15 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos #menu{left:var(--l)}
 #comandos #repetir{right:var(--r);--tinta:#ffe17b}
 #status:before{content:"Aventura Matemática";color:#ffdb72;font-weight:800;font-size:clamp(24px,6vw,54px)}
-#status-progress{accent-color:#ffd671}
+#status{--base-carga:max(10%,calc(env(safe-area-inset-bottom,0px) + 8px));--altura-carga:clamp(10px,2.8vh,16px)}
+#status-progress,#leitura-carga{width:min(68vw,520px);position:absolute;left:0;right:0;margin:auto}
+#status-progress{bottom:var(--base-carga);height:var(--altura-carga);accent-color:#ffd671}
+#leitura-carga:not([hidden]){display:flex;align-items:baseline;justify-content:space-between;bottom:calc(var(--base-carga) + var(--altura-carga) + 5px);color:#e8e2ff;font:600 clamp(13px,2.1vw,18px)/1.2 system-ui,sans-serif}
+#porcentagem-carga{color:#ffdb72;font:700 clamp(17px,2.7vw,25px)/1.1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
 @media(orientation:portrait){
  .celular #girar{position:fixed;inset:0;background:radial-gradient(circle at 50% 43%,#382c6e,#100c24 70%);z-index:99;color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:12vw;gap:14px}
+ .celular #status{z-index:100;background:transparent;pointer-events:none}
+ .celular #status:before{display:none}
  #girar strong{color:#ffde78;font-size:26px}
  #girar div{font-size:70px;margin-bottom:15px}
  #girar button{background:#302559;border:2px solid #ffd269;border-radius:8px;padding:13px 20px;font-size:16px;color:#ffdf84}
@@ -219,6 +225,29 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 <div id="girar"><div>↻</div><strong>Gire o celular</strong>A aventura só pode ser jogada na horizontal.<button id="ampliar-retrato" type="button">Tela cheia</button></div>
 <script>
 (()=>{
+// A barra do Godot já soma os bytes do motor e do jogo. Leia o par
+// value/max depois que ambos forem atualizados no mesmo quadro.
+const barra=document.getElementById('status-progress')
+if(barra){
+ barra.setAttribute('aria-label','Carregamento do jogo')
+ const linha=document.createElement('div')
+ linha.id='leitura-carga'
+ linha.setAttribute('aria-hidden','true')
+ const texto=document.createElement('span'), numero=document.createElement('span')
+ numero.id='porcentagem-carga'
+ linha.append(texto,numero)
+ barra.after(linha)
+ function atualizarCarga(){
+  linha.hidden=barra.style.display!=='block'
+  const fracao=Math.max(0,barra.position)
+  const valor=fracao===1?'100.0%':Math.min(99.9,fracao*100).toFixed(1)+'%'
+  if(numero.textContent===valor)return
+  numero.textContent=valor
+  texto.textContent=fracao===1?'Iniciando…':'Carregando…'
+ }
+ atualizarCarga()
+ new MutationObserver(atualizarCarga).observe(barra,{attributeFilter:['value','max','style']})
+}
 const original=window.fetch.bind(window)
 window.fetch=async(input,opts)=>{
  const raw=typeof input==='string'?input:input.url||String(input)
