@@ -91,7 +91,12 @@ body {
 }
 		</style>
 		
-	</head>
+	<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#181029">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mat Adventure">
+<link rel="apple-touch-icon" href="icone-192.png">
+</head>
 	<body>
 		<canvas id="canvas" width="768" height="432">
 			Your browser does not support the canvas tag.
@@ -108,6 +113,93 @@ body {
 		</div>
 
 		<style>
+#atalho-app,#painel-app{background:#181430f5;border:2px solid #e4b659;color:#ffe088;border-radius:8px;font-family:system-ui,sans-serif}
+#atalho-app{display:none;position:fixed;z-index:6;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));font-size:clamp(11px,1.7vw,16px);line-height:1.2;font-weight:750;padding:.45em .68em;cursor:pointer}
+@media(orientation:landscape){
+ body[data-modo=capa].celular #atalho-app,body[data-modo=capa].touch #atalho-app{display:block}
+}
+#atalho-app small{display:block;font-size:.78em;font-weight:600;color:#ddd6fa;margin-top:2px}
+#atalho-app[data-salvo] small{color:#78ffd1}
+#atalho-app:active,#painel-app button:active{background:#544092}
+#painel-app{box-sizing:border-box;width:min(420px,90vw);max-height:90dvh;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vh,22px);font-size:clamp(13px,2vw,16px);line-height:1.4}
+#painel-app::backdrop{background:#070420b8}
+#painel-app strong{font-size:1.18em}
+#painel-app p{margin:.6em 0;color:#f2f1ff}
+#painel-app button{font:inherit;font-weight:700;cursor:pointer;border-radius:6px;border:1px solid #9d93cc;padding:.48em .95em;background:#30285c;color:#fff}
+#painel-app #instalar-app{background:#ffdc77;color:#201631;border-color:#ffdc77}
+#painel-app footer{text-align:right}
+</style>
+<button id="atalho-app" type="button" aria-haspopup="dialog"><span>Instalar</span><small>Salvando…</small></button>
+<dialog id="painel-app" aria-labelledby="titulo-app">
+ <strong id="titulo-app">Aventura Matemática</strong>
+ <p id="situacao-app" role="status"></p>
+ <p id="instrucao-app"></p>
+ <footer><button id="fechar-app" type="button">Voltar</button> <button id="instalar-app" type="button" hidden>Instalar</button></footer>
+</dialog>
+<script>
+(()=>{
+ const atalho=document.getElementById('atalho-app'), painel=document.getElementById('painel-app')
+ const instalar=document.getElementById('instalar-app')
+ let pedido=null, salvo=false, falhou=false, nova=false, iniciou=false
+ let instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ function mostrar(){
+  atalho.querySelector('span').textContent=instalado?'No aparelho':'Instalar'
+  atalho.querySelector('small').textContent=nova?'Atualização':salvo?'Offline pronto':falhou?'Só online':'Salvando…'
+  atalho.toggleAttribute('data-salvo',salvo)
+  instalar.hidden=!pedido||instalado
+  document.getElementById('situacao-app').textContent=nova?'Atualização pronta. Feche todas as janelas do jogo e abra de novo para usar a nova versão.':
+   salvo?'Jogo salvo neste navegador. Agora você pode abrir e jogar sem internet.':
+   falhou?'Não foi possível salvar o jogo offline. Verifique o espaço livre e abra de novo com internet.':
+   'Salvando o jogo para uso offline. Mantenha a conexão até aparecer “Offline pronto”.'
+  document.getElementById('instrucao-app').textContent=instalado?'O navegador guarda os recordes e as opções neste aparelho.':
+   pedido?'Toque em Instalar para adicionar o jogo à tela inicial.':
+   ios?'No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o app uma vez com internet.':
+   'No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.'
+ }
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;mostrar()})
+ addEventListener('appinstalled',()=>{instalado=true;pedido=null;mostrar()})
+ atalho.onclick=()=>{mostrar();painel.showModal()}
+ document.getElementById('fechar-app').onclick=()=>painel.close()
+ instalar.onclick=async()=>{
+  if(!pedido)return
+  const evento=pedido
+  pedido=null
+  try{
+   await evento.prompt()
+   if((await evento.userChoice).outcome==='accepted'){
+    instalado=true
+    if(navigator.storage?.persist)await navigator.storage.persist()
+   }
+  }catch{}finally{mostrar()}
+ }
+ window.iniciarOffline=async()=>{
+  if(iniciou)return
+  iniciou=true
+  mostrar()
+  try{
+   const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+   const acompanhar=()=>{
+    const w=reg.installing
+    if(!w)return
+    w.addEventListener('statechange',()=>{
+     if(w.state==='redundant'&&!reg.active)falhou=true
+     if(w.state==='installed'&&reg.active)nova=true
+     mostrar()
+    })
+   }
+   reg.addEventListener('updatefound',acompanhar)
+   acompanhar()
+   nova=!!reg.waiting&&!!reg.active
+   if(!reg.active&&!reg.installing&&!reg.waiting)throw new Error('Instalação indisponível')
+   await navigator.serviceWorker.ready
+   salvo=true
+  }catch{falhou=true}
+  mostrar()
+ }
+})()
+</script>
+<style>
 body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 :root{
  --cena-w:min(100vw,177.777778vh);--cena-h:min(56.25vw,100vh);
@@ -255,7 +347,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','298b86d0cc4cdf83')
+ if(!wasm)url.searchParams.set('v','4cf90e4b64db61c8')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -340,6 +432,7 @@ const pad=window.matPad={
   if(!(andar&&(estado==='jogo'||estado==='portal')))limpar()
   estado=s
   corpo.dataset.modo=s
+  if(s==='capa')window.iniciarOffline?.()
   corpo.classList.toggle('acao',andar||s==='chuva')
   corpo.classList.toggle('habilidades',andar)
  },
@@ -402,6 +495,7 @@ if(pad.debug){
 }
 // O foco pode estar no corpo ou no controle de tela cheia de um notebook.
 addEventListener('keydown',e=>{
+ if(e.target?.closest?.('#painel-app,#atalho-app'))return
  if(estado!=='capa'||pad.vertical||e.repeat||e.altKey||e.metaKey||e.ctrlKey||!['Enter','NumpadEnter','Space'].includes(e.code))return
  e.preventDefault();e.stopImmediatePropagation()
  document.getElementById('canvas').focus({preventScroll:true})
@@ -566,7 +660,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 
 <script src="index.js?v=2a627b7864fda30a"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16766080,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16766256,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
