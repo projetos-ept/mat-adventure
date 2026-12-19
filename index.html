@@ -347,7 +347,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','4cf90e4b64db61c8')
+ if(!wasm)url.searchParams.set('v','49e3023f25c42f04')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -585,7 +585,9 @@ const runas=[
  'M8 0h6L9 6h5L4 16l2-7H2z'
 ]
 const cores=['#ff9e72','#99e5ff','#c692ff','#70f6f8','#86efae','#ffe677','#ffa4d8','#ffdc79']
-function recursos(x,c,duracao,protegido,z,cargas,magia,tipo){
+const corteIcone='M2 13C4 6 8 2 14 1c-2 4-5 8-9 12l2 1-3 2-2-3z'
+const coresCorte=['#72dcff','#72dcff','#c692ff','#ffe07d']
+function recursos(x,c,duracao,protegido,z,cargas,magia,tipo,duracaoMagia=150,traje=-1){
  // Tempos em décimos. As simulações e as recargas permanecem no Godot.
  const s=n=>n?Math.ceil(n/10)+'s':''
  medidor(impulso,s(x),1-x/50,x?'recarga':'')
@@ -593,16 +595,20 @@ function recursos(x,c,duracao,protegido,z,cargas,magia,tipo){
  medidor(especial,s(z),1-z/600,!cargas&&!z?'vazio':'')
  especial.querySelectorAll('.cargas i').forEach((el,i)=>el.classList.toggle('cheia',i<cargas))
  especial.setAttribute('aria-description',cargas+' de 3 cargas'+(z?', recarga '+s(z):''))
- medidor(disparar,s(magia),magia/300,!magia?'vazio':magia<=50?'urgente':'')
- const id=magia?tipo:-1
- if(disparar.dataset.magia!==String(id)){
-  disparar.dataset.magia=id
-  disparar.querySelector('path').setAttribute('d',runas[id]||icones.disparar)
-  disparar.style.setProperty('--tinta',cores[id]||'#e0b0ff')
+ if(magia){
+  medidor(disparar,s(magia),magia/(duracaoMagia||150),magia<=50?'urgente':'')
+ }else{
+  medidor(disparar,'',1,'')
  }
- disparar.setAttribute('aria-description',magia?magias[tipo]+', '+s(magia):'Colete uma caixa de magia')
+ const id=magia?String(tipo):'corte_'+traje
+ if(disparar.dataset.magia!==id){
+  disparar.dataset.magia=id
+  disparar.querySelector('path').setAttribute('d',magia?(runas[tipo]||icones.disparar):corteIcone)
+  disparar.style.setProperty('--tinta',magia?(cores[tipo]||'#e0b0ff'):(coresCorte[traje+1]||'#72dcff'))
+ }
+ disparar.setAttribute('aria-description',magia?magias[tipo]+', '+s(magia):'Ataque de corte mágico')
 }
-recursos(0,0,200,0,0,0,0,0)
+recursos(0,0,200,0,0,0,0,0,150,-1)
 // Arrastar de Pular até uma habilidade mantém o salto pressionado e libera o outro polegar.
 grupo.addEventListener('pointermove',e=>{
  const d=dedos.get(e.pointerId)
@@ -660,7 +666,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 
 <script src="index.js?v=2a627b7864fda30a"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16766256,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16834596,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
