@@ -219,7 +219,9 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 .touch #palco,.celular #palco{display:block;z-index:2}
 #comandos{
  display:block;pointer-events:none;overflow:hidden;z-index:3;
- --u:clamp(min(42px,calc(var(--cena-h)*.154)),calc(var(--cena-h)*.14*var(--pad-escala)),min(calc(var(--cena-h)*.166),88px));
+ /* Reserva o centro para Entrar com o portal ativo. As setas e o salto não se deslocam. */
+ --espaco:calc(var(--cena-w) - var(--l) - var(--r));
+ --u:min(calc(var(--espaco) / 9.66),clamp(min(42px,calc(var(--cena-h)*.154)),calc(var(--cena-h)*.14*var(--pad-escala)),min(calc(var(--cena-h)*.166),88px)));
  --folga:clamp(4px,calc(var(--cena-h)*.018),11px);
  --l:calc(var(--folga) + max(0px,env(safe-area-inset-left,0px) - (100vw - var(--cena-w))/2));
  --r:calc(var(--folga) + max(0px,env(safe-area-inset-right,0px) - (100vw - var(--cena-w))/2));
@@ -240,43 +242,76 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
  color:#fff;text-shadow:0 1px #060421;align-items:center;justify-content:center;
  gap:2px;flex-direction:column;isolation:isolate
 }
+/* A borda nunca encolhe ao pressionar. Só o desenho da tecla afunda. */
 #comandos button{
- --tinta:#d8e1ff;--placa:#24194b;--corte:18%;position:absolute;
- width:var(--u);height:var(--u);opacity:var(--pad-opacidade);
- background:var(--tinta);clip-path:var(--forma);
+ --tinta:#e2e7ff;--placa:#211b45;--luz:#423458;--corte:18%;
+ position:absolute;width:var(--u);height:var(--u);opacity:var(--pad-opacidade);
  --forma:polygon(var(--corte) 0,calc(100% - var(--corte)) 0,100% var(--corte),100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,var(--corte) 100%,0 calc(100% - var(--corte)),0 var(--corte));
- transition:transform 55ms ease-out,opacity 65ms linear
+ --fundo:linear-gradient(to bottom,#ffffff38 6%,var(--luz) 6% 46%,var(--placa) 46% 91%,#0a0824 91%);
+ background:transparent;transition:opacity 50ms linear
 }
 #comandos button::before,#comandos button::after{
  content:"";position:absolute;clip-path:var(--forma);pointer-events:none;z-index:-1
 }
-#comandos button::before{inset:2px;background:#0e0a23}
-#comandos button::after{inset:4px;background:linear-gradient(#ffffff18 8%,transparent 9% 88%,#0a062d8a 89%),var(--placa)}
-#comandos svg{width:44%;height:44%;fill:currentColor;color:var(--tinta);pointer-events:none}
-#comandos button.hit,#comandos button:active{transform:scale(.88);opacity:1;color:#10092b;text-shadow:none;background:white}
-#comandos button.hit::after,#comandos button:active::after{background:var(--tinta)}
-#comandos button.hit svg,#comandos button.hit .valor{color:#11092d}
-#comandos button:focus-visible{background:white;opacity:1}
-#comandos .seta{bottom:var(--b);--placa:#182148;--tinta:#c8e6ff;--corte:14%}
-#comandos .seta svg{width:48%;height:48%}
-#comandos #esquerda,#comandos #direita{width:calc(1.12 * var(--u));height:calc(1.12 * var(--u))}
+#comandos button::before{
+ inset:0;background:linear-gradient(#fff 0 10%,var(--tinta) 10% 80%,#7381a1 80% 95%,#090929 95%)
+}
+#comandos button::after{
+ inset:2px 2px 6%;background:var(--fundo);box-shadow:inset 0 0 0 2px #0c0c2b
+}
+#comandos button:is(.hit,:not([data-bit]):active){
+ --fundo:linear-gradient(#fff3a7 6%,#ffdc67 6% 59%,#ffb64d 59%);
+ color:#171031;text-shadow:none;opacity:1
+}
+#comandos button:is(.hit,:not([data-bit]):active)::before{background:#fffad9}
+#comandos button:is(.hit,:not([data-bit]):active)::after{inset:4px 2px 2px}
+#comandos button:focus-visible{outline:2px solid white;opacity:1}
+#comandos svg{width:45%;height:45%;fill:currentColor;color:var(--tinta);pointer-events:none}
+#comandos button.hit svg,#comandos button.hit .valor,#comandos button:not([data-bit]):active svg{color:#171031}
+#comandos button>span,#comandos button>svg{pointer-events:none}
+#comandos button.hit>:is(.icone,svg,span:not(.trilho,.cargas)){transform:translateY(4%)}
+#comandos button.hit .trilho i{background:#9d50b1}
+#comandos button.hit .cargas i.cheia{background:#4a184b}
+
+/* Setas em pixel art, na linha abaixo dos pés do herói. A tecla de descida
+   tem a barra da plataforma e outra cor para se distinguir da corrida. */
+#comandos .seta{
+ --forma:polygon(13% 0,87% 0,87% 5%,95% 5%,95% 13%,100% 13%,100% 87%,95% 87%,95% 95%,87% 95%,87% 100%,13% 100%,13% 95%,5% 95%,5% 87%,0 87%,0 13%,5% 13%,5% 5%,13% 5%);
+ --tinta:#a6ecff;--luz:#284879;--placa:#142a57;--base:#4e90d0;
+ --face:#eaffff;--reflexo:#7bddff;--contorno:#051134;
+ width:calc(1.24 * var(--u));height:max(44px,calc(1.08 * var(--u)));bottom:var(--b)
+}
+#comandos .seta::before{inset:0;background:linear-gradient(to bottom,#eaffff 9%,var(--tinta) 9% 77%,var(--base) 77% 95%,#070d2b 95%)}
+#comandos .seta::after{
+ inset:4% 4% 10%;background:linear-gradient(to bottom,var(--base) 11%,var(--luz) 11% 48%,var(--placa) 48% 90%,#111332 90%);box-shadow:inset 0 0 0 max(1.5px,calc(.035 * var(--u))) #060a2b
+}
+#comandos .seta svg{width:64%;height:69%;color:var(--face);shape-rendering:crispEdges}
+#comandos .seta .sombra{fill:var(--contorno)}
+#comandos .seta .brilho{fill:var(--reflexo)}
+#comandos .seta.hit{--reflexo:#88533d;--contorno:#ffe992}
+#comandos button.seta.hit::before{background:#fffcd9}
+#comandos button.seta.hit::after{inset:7% 4% 4%;background:linear-gradient(#fff3ae 9%,#ffdf66 9% 57%,#ffb741 57% 91%,#d0682b 91%)}
 #comandos #esquerda{left:var(--l)}
-#comandos #direita{left:calc(var(--l) + 1.32 * var(--u))}
-#comandos #descer{left:calc(var(--l) + .06 * var(--u));bottom:calc(var(--b) + 1.22 * var(--u));--placa:#162442}
+#comandos #direita{left:calc(var(--l) + 1.46 * var(--u))}
+#comandos #descer{
+ left:calc(var(--l) + 2.9 * var(--u));width:var(--u);height:var(--u);bottom:calc(var(--b) + .04 * var(--u));
+ --tinta:#c6c3ff;--luz:#40366a;--placa:#25204c;--base:#7971b7;--face:#f4edff;--reflexo:#b2a3ff
+}
+#comandos #descer svg{width:66%;height:66%;margin-bottom:2%}
 #comandos #pular{
- --tinta:#ffdf80;--placa:#563260;--corte:29%;width:calc(1.52 * var(--u));height:calc(1.52 * var(--u));
- right:var(--r);bottom:var(--b);font-size:clamp(11px,calc(.265 * var(--u)),18px)
+ --tinta:#ffdf80;--luz:#803f56;--placa:#552449;--corte:29%;width:calc(1.57 * var(--u));height:calc(1.57 * var(--u));
+ right:var(--r);bottom:var(--b);font-size:clamp(12px,calc(.27 * var(--u)),18px);padding-bottom:calc(.09 * var(--u))
 }
-#comandos #pular svg{width:50%;height:41%}
+#comandos #pular svg{width:65%;height:44%;shape-rendering:crispEdges}
 #comandos .habilidade{
- --corte:24%;width:calc(1.08 * var(--u));height:calc(1.08 * var(--u));
- right:calc(var(--r) + var(--x) * var(--u));bottom:calc(var(--b) + var(--y) * var(--u));
- padding-bottom:calc(.09 * var(--u));gap:1px;letter-spacing:-.025em
+ --corte:25%;width:calc(1.08 * var(--u));height:calc(1.08 * var(--u));
+ clip-path:var(--forma);right:calc(var(--r) + var(--x) * var(--u));bottom:calc(var(--b) + var(--y) * var(--u));
+ padding-bottom:calc(.13 * var(--u));gap:1px;letter-spacing:-.025em
 }
-#comandos #disparar{--x:2.35;--y:.08;--tinta:#e0b0ff;--placa:#402466}
-#comandos #impulso{--x:2.1;--y:1.22;--tinta:#80e8ff;--placa:#11385a}
-#comandos #escudo{--x:1.22;--y:2.1;--tinta:#79ffcf;--placa:#124747}
-#comandos #especial{--x:.08;--y:2.35;--tinta:#ffa7b7;--placa:#55203e}
+#comandos #disparar{--x:1.97;--y:.03;--tinta:#e0b0ff;--luz:#453269;--placa:#261947}
+#comandos #impulso{--x:1.88;--y:1.19;--tinta:#80e8ff;--luz:#174e7d;--placa:#0e284c}
+#comandos #escudo{--x:1.1;--y:2.11;--tinta:#79ffcf;--luz:#125655;--placa:#0c303e}
+#comandos #especial{--x:0;--y:2.3;--tinta:#ffa7b7;--luz:#692044;--placa:#43122f}
 #comandos .icone{display:flex;align-items:center;justify-content:center;width:95%;height:41%;gap:1px}
 #comandos .icone svg{height:100%;width:48%}
 #comandos .medindo .icone svg{width:31%}
@@ -286,14 +321,14 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos .cargas{display:flex;gap:3px;background:none}
 #comandos .cargas i{flex:1;background:#9185aa}
 #comandos .cargas i.cheia{background:#ffdf73;box-shadow:0 0 3px #ffb349}
-#comandos .vazio:not(.hit){--tinta:#ada6c6!important;--placa:#211b39!important}
+#comandos .vazio:not(.hit){--tinta:#c6bcde!important;--luz:#393257!important;--placa:#211b39!important}
 #comandos .ativo:not(.hit){--placa:#15655c!important;opacity:1}
 #comandos .urgente:not(.hit){--tinta:#ff9369!important;--placa:#632544!important}
 #comandos button.util{--placa:#151734;width:clamp(36px,calc(.83 * var(--u)),59px);height:clamp(36px,calc(.83 * var(--u)),59px)}
 #comandos #pausa{left:var(--l);bottom:min(calc(var(--b) + 2.43 * var(--u)),calc(.63 * var(--cena-h)))}
 #comandos #ampliar{right:var(--r);top:var(--alto)}
 #comandos .largo{--corte:10px;bottom:var(--b);width:max-content;height:clamp(39px,calc(var(--u)*.87),60px);padding:0 1.3em;font-size:clamp(12px,calc(.26 * var(--u)),18px);flex-direction:row;gap:7px}
-#comandos #entrar{--tinta:#ffe17b;--placa:#582861;left:50%;translate:-50%;opacity:1}
+#comandos #entrar{--tinta:#ffe17b;--placa:#582861;left:calc(var(--l) + var(--espaco)*.5 + .425 * var(--u));translate:-50%;opacity:1;width:clamp(80px,calc(2.22 * var(--u)),144px);padding:0;gap:4px}
 #comandos #entrar svg{width:1.35em;height:1.35em}
 #comandos #menu{left:var(--l)}
 #comandos #repetir{right:var(--r);--tinta:#ffe17b}
@@ -347,7 +382,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','5f28f1bb45cbf523')
+ if(!wasm)url.searchParams.set('v','ebbee6446e57dfc3')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -364,9 +399,8 @@ try{preferencias=JSON.parse(localStorage.getItem(chave))}catch{}
 let estado='', automatico=celular, borda=0, mantidos=0
 const dedos=new Map(), fila=[], controles=new Map()
 const icones={
- esquerda:'M3 8 13 1v14z', direita:'M13 8 3 1v14z', descer:'M1 5h14l-7 8z',
- pular:'M0 8 8 1l8 7h-5v4H5V8zM5 13h6v2H5z',
- impulso:'M1 2h4l5 6-5 6H1l5-6zM7 2h4l5 6-5 6H7l5-6z',
+ pular:'M7 0h2v2h2v2h2v2h2v2h-4v4H5V8H1V6h2V4h2V2h2zM5 13h6v2H5z',
+ impulso:'M0 2h4v2h2v2h2v4H6v2H4v2H0v-2h2v-2h2V6H2V4H0zM8 2h4v2h2v2h2v4h-2v2h-2v2H8v-2h2v-2h2V6h-2V4H8z',
  escudo:'M8 1 15 3v5l-2 4-5 3-5-3-2-4V3zM8 4 4 5v3l1 2 3 2z',
  especial:'M2 2h12v3l-7 6h7v3H2v-3l7-6H2z',
  disparar:'M8 0l2 5 6 2-5 3-1 6-4-5-6 1 4-5-2-5 5 2z',
@@ -375,20 +409,40 @@ const icones={
  sair:'M1 5h4V1h2v6H1zM9 1h2v4h4v2H9zM1 9h6v6H5v-4H1zM9 9h6v2h-4v4H9z',
  entrar:'M0 7h7V3l6 5-6 5V9H0zM11 1h5v14h-5v-2h3V3h-3z'
 }
-const svg=nome=>'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+icones[nome]+'"/></svg>'
-function mascara(){return mantidos}
+// A sombra e o chanfro da haste usam a mesma grade dos ícones do jogo.
+const horizontal='M8 1h3v5h8v6h-8v5H8v-2H6v-2H4v-2H2v-1H1V8h1V7h2V5h2V3h2z'
+const baixar='M7 1h6v6h5v2h-2v2h-2v2h-2v2H8v-2H6v-2H4V9H2V7h5zM2 16h16v2H2z'
+function seta(id){
+ const baixo=id==='descer', d=baixo?baixar:horizontal
+ const brilho=baixo?'M4 9h2v2H4zM6 11h2v2H6zM8 13h4v2H8zM12 11h2v2h-2zM14 9h2v2h-2z':
+  'M2 10h2v1H2zM4 11h2v2H4zM6 13h2v2H6zM8 15h3v2H8zM11 10h8v2h-8z'
+ const sentido=id==='direita'?'translate(20 0) scale(-1 1)':''
+ return '<svg viewBox="0 0 20 20" aria-hidden="true"><g transform="'+sentido+'"><path class="sombra" transform="translate(0 1)" stroke="var(--contorno)" stroke-width="1.3" d="'+d+'"/><path d="'+d+'"/><path class="brilho" d="'+brilho+'"/></g></svg>'
+}
+const svg=nome=>{
+ if(nome==='esquerda'||nome==='direita'||nome==='descer')return seta(nome)
+ return '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+icones[nome]+'"/></svg>'
+}
+const SETAS=1|2|64, HABILIDADES=8|16|32|128
+const alvos=[]
+let ordem=0, breves=0
 function recalcular(){
- let valor=0
- for(const d of dedos.values())valor|=d.bits
- mantidos=valor
+ let valor=0, horizontal=0, ultima=0
+ borda=breves
+ for(const d of dedos.values()){
+  borda|=d.inicio
+  valor|=d.bits
+  // Inverter a direção com dois dedos não deve somar esquerda e direita.
+  if((d.bits&3)&&d.ordem>ultima){horizontal=d.bits;ultima=d.ordem}
+ }
+ mantidos=(valor&~3)|horizontal
 }
 function ilustrar(){
  recalcular()
- const valor=mascara()
- for(const [bit,b] of controles)b.classList.toggle('hit',!!(valor&bit))
+ for(const [bit,b] of controles)b.classList.toggle('hit',!!(mantidos&bit))
 }
 function limpar(){
- dedos.clear();fila.length=0;borda=0
+ dedos.clear();fila.length=0;alvos.length=0;breves=0;ordem=0
  ilustrar()
 }
 function preferir(i,x,max){return Number.isInteger(x)&&x>=0&&x<=max?x:padrao[i]}
@@ -421,7 +475,14 @@ const pad=window.matPad={
  },
  get vertical(){return (celular&&innerHeight>=innerWidth)||document.hidden},
  // Metade baixa = estado atual, metade alta = início de um novo aperto.
- ler(){const v=mascara()|(borda<<8);borda=0;return v},
+ ler(){
+  const v=mantidos|(borda<<8)
+  if(borda){
+   for(const d of dedos.values())d.inicio=0
+   borda=breves=0
+  }
+  return v
+ },
  // Uma chamada, só um inteiro. 16 bits de controle e três sinalizadores.
  leitura(){return pad.ler()|(pad.touch?65536:0)|(pad.vertical?131072:0)|(fila.length?262144:0)},
  texto:'',x:0,y:0,
@@ -507,9 +568,11 @@ function vibrar(){
 }
 function trocar(d,bits){
  if(d.bits===bits)return
- const novos=bits&~mascara()
+ const novos=bits&~mantidos
+ d.ordem=++ordem
  d.bits=bits
- borda|=novos
+ // Dois dedos no mesmo botão compartilham a borda ainda não lida.
+ d.inicio|=novos|(bits&borda)
  if(novos)vibrar()
  ilustrar()
 }
@@ -517,7 +580,7 @@ function botao(id,nome,classes,acao,legenda=false){
  const b=document.createElement('button')
  b.type='button';b.id=id;b.className=classes
  b.setAttribute('aria-label',nome)
- let conteudo=icones[id]?svg(id):''
+ let conteudo=icones[id]||b.classList.contains('seta')?svg(id):''
  if(b.classList.contains('habilidade')){
   conteudo='<span class="icone">'+conteudo+'<span class="valor"></span></span>'
   conteudo+=id==='especial'?'<span class="cargas"><i></i><i></i><i></i></span>':'<span class="trilho"><i></i></span>'
@@ -530,7 +593,8 @@ function botao(id,nome,classes,acao,legenda=false){
   e.preventDefault();e.stopPropagation()
   b.setPointerCapture(e.pointerId)
   if(typeof acao==='number'){
-   const d={origem:acao,bits:0}
+   if(!alvos.length)medirAlvos()
+   const d={origem:acao,bits:0,inicio:0,ordem:0}
    dedos.set(e.pointerId,d)
    trocar(d,acao)
   }else{
@@ -585,7 +649,7 @@ const runas=[
  'M8 0h6L9 6h5L4 16l2-7H2z'
 ]
 const cores=['#ff9e72','#99e5ff','#c692ff','#70f6f8','#86efae','#ffe677','#ffa4d8','#ffdc79']
-const corteIcone='M2 13C4 6 8 2 14 1c-2 4-5 8-9 12l2 1-3 2-2-3z'
+const corteIcone='M11 1h4v4h-2v2h-2v2H9v2H7V9H5V7h2V5h2V3h2zM2 8h2v2h2v2h2v2H6v-1H4v2H1v-3h2v-2H2z'
 const coresCorte=['#72dcff','#72dcff','#c692ff','#ffe07d']
 function recursos(x,c,duracao,protegido,z,cargas,magia,tipo,duracaoMagia=150,traje=-1){
  // Tempos em décimos. As simulações e as recargas permanecem no Godot.
@@ -609,25 +673,40 @@ function recursos(x,c,duracao,protegido,z,cargas,magia,tipo,duracaoMagia=150,tra
  disparar.setAttribute('aria-description',magia?magias[tipo]+', '+s(magia):'Ataque de corte mágico')
 }
 recursos(0,0,200,0,0,0,0,0,150,-1)
-// Arrastar de Pular até uma habilidade mantém o salto pressionado e libera o outro polegar.
+// O layout é estável durante uma partida. Rotação e troca de tela chamam
+// limpar(). Nenhuma leitura de layout no fluxo contínuo de pointermove.
+function medirAlvos(){
+ for(const [bit,b] of controles){
+  const r=b.getBoundingClientRect()
+  if(!r.width||!r.height)continue
+  alvos.push({bit,x:r.left+r.width/2,y:r.top+r.height/2,rx:r.width/2,ry:r.height/2})
+ }
+}
+function alvoDoGesto(x,y,grupoBits,anterior){
+ let manter=0
+ for(const a of alvos){
+  if(!(a.bit&grupoBits))continue
+  const dx=Math.abs(x-a.x)/a.rx, dy=Math.abs(y-a.y)/a.ry
+  if(dx<=1&&dy<=1&&dx+dy<1.75)return a.bit
+  // Atravesse a folga entre as setas ou trema na borda sem perder o comando.
+  if((a.bit&anterior)&&dx<=1.4&&dy<=1.4)manter=a.bit
+ }
+ return manter
+}
 grupo.addEventListener('pointermove',e=>{
  const d=dedos.get(e.pointerId)
- if(!d||!(d.origem&7))return
- const alvo=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
- const bit=Number(alvo?.dataset.bit||0)
- if(d.origem===4){
-  const habilidade=bit&(8|16|32|128)
-  // A animação encolhe o botão. Não solte o disparo por uma tremida na borda.
-  if(!habilidade&&(d.bits&~4)){
-   const r=controles.get(d.bits&~4).getBoundingClientRect(),folga=r.width*.12
-   if(e.clientX>r.left-folga&&e.clientX<r.right+folga&&e.clientY>r.top-folga&&e.clientY<r.bottom+folga)return
-  }
-  trocar(d,4|habilidade)
- }
- else if(bit===1||bit===2)trocar(d,bit)
+ if(!d)return
+ if(d.origem&SETAS)trocar(d,alvoDoGesto(e.clientX,e.clientY,SETAS,d.bits))
+ // Pular segue mantido enquanto o polegar visita as habilidades.
+ else if(d.origem===4)trocar(d,4|alvoDoGesto(e.clientX,e.clientY,HABILIDADES,d.bits))
 })
 function soltar(e){
- if(!dedos.delete(e.pointerId))return
+ const d=dedos.get(e.pointerId)
+ if(!d)return
+ dedos.delete(e.pointerId)
+ // Um toque curto é válido. Um gesto cancelado pelo sistema não deve
+ // consumir o segundo pulo ou uma carga de Z antes da próxima leitura.
+ if(e.type==='pointerup')breves|=d.inicio
  ilustrar()
 }
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,soltar,true)
@@ -666,7 +745,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 
 <script src="index.js?v=2a627b7864fda30a"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":16939380,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":17518796,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
