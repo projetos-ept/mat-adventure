@@ -1,8 +1,8 @@
 // Tudo é relativo à pasta do jogo, inclusive em /mat-adventure/ no Pages.
 const base = self.registration.scope
 const prefixo = 'mat-rpg-js:' + base + ':'
-const pacote = '89ddceff02befc3e'
-const nome = prefixo + '9a1e407cab8c19e7-' + pacote
+const pacote = 'b74147c5f2a45796'
+const nome = prefixo + '0e9312e243eba12f-' + pacote
 const endereco = caminho => new URL(caminho, base).href
 const entrada = endereco('index.html')
 const recursos = [
