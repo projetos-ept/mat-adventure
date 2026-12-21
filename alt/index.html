@@ -246,8 +246,8 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
    move ao pressionar. O alvo do toque conserva as dimensões em todos os estados. */
 #comandos button{
  position:absolute;width:var(--u);height:var(--u);opacity:var(--pad-opacidade);
- --tinta:#fbe4ae;--meio:#d89a5c;--luz:#46416b;--placa:#1b193f;--borda:#110d26;
- --glifo:#ffefc3;--faceta:#efae5f;--brilho:#fffef0;--sombra:#150f32;
+ --tinta:#fff2b5;--meio:#eeae63;--luz:#353559;--placa:#14132f;--borda:#080617;
+ --glifo:#fffbdc;--faceta:#f3be85;--brilho:#fff;--sombra:#150f32;
  --forma:polygon(16% 0,84% 0,84% 5%,95% 5%,95% 16%,100% 16%,100% 84%,95% 84%,95% 95%,84% 95%,84% 100%,16% 100%,16% 95%,5% 95%,5% 84%,0 84%,0 16%,5% 16%,5% 5%,16% 5%);
  --metal:linear-gradient(#fff7cb 0 8%,var(--tinta) 8% 39%,var(--meio) 39% 79%,var(--tinta) 79% 88%,var(--meio) 88% 94%,#4c3253 94%);
  --miolo:linear-gradient(to bottom,#ffffff1c 0 9%,transparent 9% 86%,#08072280 86%),
@@ -280,18 +280,23 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos button.hit .trilho i,#comandos button.hit .cargas i.cheia{background:#fffddb}
 #comandos button.hit .valor{color:#201035}
 #comandos button:is(.hit,:not([data-bit]):active)>:is(.icone,svg,.nome){transform:translateY(5%) scale(.94)}
-#comandos button:is(.hit,:not([data-bit]):active) .letras{fill:#171028}
-#comandos .nome{display:flex;align-items:center;justify-content:center;width:100%;line-height:1}
-#comandos .letras{width:calc(var(--letras) * var(--u) * .025);max-width:83%;height:calc(var(--u)*.225);fill:#fffdf3}
+/* As legendas ficam na resolução do navegador, sem interpolar pixels de uma
+   fonte bitmap em telas fracionárias. O fundo escuro separa texto e cenário. */
+#comandos .nome{
+ display:block;white-space:nowrap;font:700 clamp(8px,calc(.208 * var(--u)),18px)/1.1 Arial,sans-serif;
+ text-align:center;letter-spacing:-.024em;font-kerning:normal
+}
+#comandos button:not(.hit) .nome{color:white;text-shadow:0 1px 0 #05051d,0 0 2px #05051d}
+#comandos button:not(.hit) .icone svg{filter:drop-shadow(0 1px 0 #0c0723)}
 
 /* A face azul marca a corrida. A seta de descer tem outra cor e o traço
    da plataforma. A folga existe também nos menores aparelhos. */
 #comandos .seta{
  --tinta:#b9f8ff;--meio:#4a94dc;--luz:#224e82;--placa:#112552;
- --glifo:#ddf8ff;--faceta:#68c9f8;--brilho:#fff;--sombra:#08112e;
+ --glifo:#ecfbff;--faceta:#85dfff;--brilho:#fff;--sombra:#08112e;
  width:calc(1.36 * var(--u));height:max(44px,calc(1.17 * var(--u)));bottom:var(--b)
 }
-#comandos .seta svg{width:73%;height:72%;margin-bottom:4%}
+#comandos .seta svg{width:75%;height:75%;margin-bottom:4%}
 #comandos #esquerda{left:var(--l)}
 #comandos #direita{left:calc(var(--l) + 1.60 * var(--u))}
 #comandos #descer{
@@ -314,24 +319,24 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
  --glifo:#ffea81;--faceta:#ff9a47;--brilho:#ffffdc;--sombra:#421331
 }
 #comandos #pular>svg{width:77%;height:44%}
-#comandos #pular .letras{width:55%;height:calc(.325 * var(--u))}
+#comandos #pular .nome{font-size:clamp(12px,calc(.295 * var(--u)),25px)}
 
 /* Metal com gema de cada magia. A legenda e as cargas ficam na mesma
    posição durante recarga. Só o pictograma cede espaço aos segundos. */
 #comandos .habilidade{
  --forma:polygon(24% 0,76% 0,76% 5%,87% 5%,87% 12%,95% 12%,95% 24%,100% 24%,100% 76%,95% 76%,95% 88%,87% 88%,87% 95%,76% 95%,76% 100%,24% 100%,24% 95%,13% 95%,13% 88%,5% 88%,5% 76%,0 76%,0 24%,5% 24%,5% 12%,13% 12%,13% 5%,24% 5%);
- --aro:max(2px,calc(.05 * var(--u)));
+ --aro:max(3px,calc(.062 * var(--u)));
  width:calc(1.07 * var(--u));height:calc(1.07 * var(--u));
  right:calc(var(--r) + var(--x) * var(--u));bottom:calc(var(--b) + var(--y) * var(--u));
- padding-bottom:calc(.147 * var(--u));gap:0
+ padding-bottom:calc(.158 * var(--u));gap:0
 }
 #comandos .habilidade:not(.hit){--glifo:var(--tinta);--faceta:var(--meio);--brilho:#fffee9;--sombra:#120c28}
-#comandos #disparar{--x:1.84;--y:.015;--tinta:#dabbff;--meio:#955ce4;--luz:#482d73;--placa:#231844}
-#comandos #impulso{--x:1.78;--y:1.15;--tinta:#8feaff;--meio:#56a4ee;--luz:#184f7e;--placa:#0d2b4e}
-#comandos #escudo{--x:1.13;--y:2.24;--tinta:#79ffd4;--meio:#31bfac;--luz:#145655;--placa:#0c303e}
+#comandos #disparar{--x:1.84;--y:.015;--tinta:#dabbff;--meio:#955ce4;--luz:#482d73;--placa:#160d33}
+#comandos #impulso{--x:1.78;--y:1.15;--tinta:#8feaff;--meio:#56a4ee;--luz:#164b70;--placa:#091b39}
+#comandos #escudo{--x:1.13;--y:2.24;--tinta:#79ffd4;--meio:#31bfac;--luz:#104646;--placa:#092432}
 #comandos #especial{--x:0;--y:2.37;--tinta:#ffacc2;--meio:#da578f;--luz:#6b214c;--placa:#421432}
-#comandos .icone{display:flex;align-items:center;justify-content:center;width:91%;height:48%;gap:1px}
-#comandos .icone svg{height:94%;width:53%}
+#comandos .icone{display:flex;align-items:center;justify-content:center;width:91%;height:51%;gap:1px}
+#comandos .icone svg{height:100%;width:56%}
 #comandos .medindo .icone svg{width:34%}
 #comandos .valor{font:900 clamp(10px,calc(.225 * var(--u)),18px)/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#fffcec;white-space:nowrap;letter-spacing:-.04em}
 #comandos .trilho,#comandos .cargas{position:absolute;bottom:13%;width:53%;height:max(3px,6%);background:#0b0721}
@@ -339,7 +344,7 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos .cargas{display:flex;gap:3px;background:none;justify-content:center;height:9%;bottom:12%}
 #comandos .cargas i{width:25%;background:#8178a7;clip-path:polygon(22% 0,78% 0,78% 22%,100% 22%,100% 78%,78% 78%,78% 100%,22% 100%,22% 78%,0 78%,0 22%,22% 22%)}
 #comandos .cargas i.cheia{background:linear-gradient(#fffee3 34%,#ffde72 34% 73%,#e0784a 73%)}
-#comandos .vazio:not(.hit){--tinta:#c6bcde!important;--meio:#8275aa!important;--luz:#393257!important;--placa:#211b39!important}
+#comandos .vazio:not(.hit){--tinta:#e9ddff!important;--meio:#8275aa!important;--luz:#393257!important;--placa:#211b39!important}
 #comandos .ativo:not(.hit){--placa:#15655c!important;--luz:#21887d!important;opacity:1}
 #comandos .urgente:not(.hit){--tinta:#ffd376!important;--meio:#ff8055!important;--placa:#632544!important}
 #comandos button.util{--placa:#151734;width:clamp(36px,calc(.83 * var(--u)),59px);height:clamp(36px,calc(.83 * var(--u)),59px)}
@@ -448,7 +453,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','22d5f6ac17b04584')
+ if(!wasm)url.searchParams.set('v','5e384e4761d6a15d')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -508,34 +513,6 @@ function svg(nome){
  const tam=horizontal?'24 20':nome==='pular'?'28 18':'16 16'
  const giro=nome==='direita'?' transform="translate(24 0) scale(-1 1)"':''
  return '<svg viewBox="0 0 '+tam+'" aria-hidden="true"><g'+giro+'><path fill-rule="evenodd" d="'+d+'"/><path class="faceta" d="'+s+'"/><path class="luz" d="'+l+'"/></g></svg>'
-}
-// Letras dos cinco comandos, desenhadas uma vez em uma grade de 9 linhas.
-// O nome textual continua disponível para leitura assistiva no próprio botão.
-const letras={
- D:[4,14,9,9,9,9,9,14],E:[4,15,8,8,14,8,8,15],I:[3,7,2,2,2,2,2,7],
- P:[4,14,9,9,14,8,8,8],Z:[5,31,1,2,4,8,16,31],
- a:[4,0,0,14,1,15,9,15],c:[4,0,0,7,8,8,8,7],d:[4,1,1,7,9,9,9,7],
- i:[1,1,0,1,1,1,1,1],l:[2,2,2,2,2,2,2,1],m:[5,0,0,26,21,21,21,21],
- o:[4,0,0,6,9,9,9,6],p:[4,0,0,14,9,9,9,14,8,8],r:[3,0,0,5,6,4,4,4],
- s:[4,0,0,7,8,6,1,14],u:[4,0,0,9,9,9,9,7],' ':[1]
-}
-function legendaPixel(nome){
- let x=0,d=''
- for(const letra of nome){
-  const [w,...filas]=letras[letra]
-  for(let y=0;y<filas.length;y++){
-   let linha=filas[y],fim=x+w
-   while(linha){
-    if(!(linha&1)){fim--;linha>>=1;continue}
-    const ate=fim
-    while(linha&1){fim--;linha>>=1}
-    d+='M'+fim+' '+y+'H'+ate+'v1H'+fim+'z'
-   }
-  }
-  x+=w+1
- }
- // Os dois pixels inferiores são reservados ao descendente do p.
- return '<span class="nome" aria-hidden="true"><svg class="letras" viewBox="0 0 '+(x-1)+' 9" style="--letras:'+(x-1)+'"><path d="'+d+'"/></svg></span>'
 }
 const SETAS=1|2|64, HABILIDADES=8|16|32|128
 const alvos=[]
@@ -720,7 +697,7 @@ function botao(id,nome,classes,acao,legenda=false){
   conteudo='<span class="icone">'+conteudo+'<span class="valor"></span></span>'
   conteudo+=id==='especial'?'<span class="cargas"><i></i><i></i><i></i></span>':'<span class="trilho"><i></i></span>'
  }
- if(legenda)conteudo+=b.classList.contains('largo')?'<span>'+nome+'</span>':legendaPixel(nome)
+ if(legenda)conteudo+=b.classList.contains('largo')?'<span>'+nome+'</span>':'<span class="nome" aria-hidden="true">'+nome+'</span>'
  b.innerHTML=conteudo
  if(typeof acao==='number'){b.dataset.bit=acao;controles.set(acao,b)}
  b.addEventListener('pointerdown',e=>{
@@ -967,7 +944,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 </script>
 <script src="index.js?v=e6e01f4dd0175ec3"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":21273020,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":21671216,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 GODOT_CONFIG.canvas = document.getElementById('canvas');
 const engine = new Engine(GODOT_CONFIG);
