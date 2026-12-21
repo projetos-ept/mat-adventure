@@ -289,13 +289,13 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos .seta{
  --tinta:#b9f8ff;--meio:#4a94dc;--luz:#224e82;--placa:#112552;
  --glifo:#ddf8ff;--faceta:#68c9f8;--brilho:#fff;--sombra:#08112e;
- width:calc(1.24 * var(--u));height:max(44px,calc(1.065 * var(--u)));bottom:var(--b)
+ width:calc(1.36 * var(--u));height:max(44px,calc(1.17 * var(--u)));bottom:var(--b)
 }
 #comandos .seta svg{width:73%;height:72%;margin-bottom:4%}
 #comandos #esquerda{left:var(--l)}
-#comandos #direita{left:calc(var(--l) + 1.48 * var(--u))}
+#comandos #direita{left:calc(var(--l) + 1.60 * var(--u))}
 #comandos #descer{
- left:calc(var(--l) + 2.94 * var(--u));width:calc(1.02 * var(--u));height:var(--u);bottom:calc(var(--b) + .03 * var(--u))
+ left:calc(var(--l) + 3.13 * var(--u));width:calc(1.02 * var(--u));height:var(--u);bottom:calc(var(--b) + .03 * var(--u))
 }
 #comandos #descer:not(.hit){
  --tinta:#e0d3ff;--meio:#8674ca;--luz:#50417b;--placa:#271e4f;
@@ -448,7 +448,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','07182a1b5bb2f1f0')
+ if(!wasm)url.searchParams.set('v','22d5f6ac17b04584')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -600,10 +600,30 @@ const pad=window.matPad={
  },
  // Uma chamada, só um inteiro. 16 bits de controle e três sinalizadores.
  leitura(){return pad.ler()|(pad.touch?65536:0)|(pad.vertical?131072:0)|(fila.length?262144:0)},
+ lerTempo(){return prompt('Código do Tempo · 8 caracteres')},
+ copiarTempo(codigo){
+  const manual=()=>prompt('Selecione e copie o Código do Tempo',codigo)
+  if(!navigator.clipboard?.writeText){manual();return}
+  navigator.clipboard.writeText(codigo).then(()=>fila.push({id:'copiado'}),manual)
+ },
+ editarMapa(atual){return prompt('Código do mapa',atual)},
+ // Só muda a região da seta. Preserve os outros dedos, inclusive num deslize.
+ descida(ativa){
+  if(botaoDescer.hidden===!ativa)return
+  botaoDescer.hidden=!ativa
+  if(!ativa){
+   breves&=~64
+   for(const d of dedos.values()){d.bits&=~64;d.inicio&=~64}
+   ilustrar()
+  }
+  esquecerAlvos()
+  if(dedos.size)medirAlvos()
+ },
  texto:'',x:0,y:0,
  acao(){const e=fila.shift();if(!e)return '';Object.assign(this,e);return e.id},
  tela(s){
   const andar=s==='jogo'||s==='portal'
+  if(!andar)pad.descida(false)
   // Entrar no alcance do portal não solta os dedos que já estão no controle.
   if(!(andar&&(estado==='jogo'||estado==='portal')))limpar()
   estado=s
@@ -723,7 +743,8 @@ function botao(id,nome,classes,acao,legenda=false){
 }
 botao('esquerda','Esquerda','jogar seta',1)
 botao('direita','Direita','jogar seta',2)
-botao('descer','Descer','poder seta',64)
+const botaoDescer=botao('descer','Descer','poder seta',64)
+botaoDescer.hidden=true
 botao('pular','Pular','jogar',4,true)
 const disparar=botao('disparar','Disparar','poder habilidade',32,true)
 const impulso=botao('impulso','Impulso','poder habilidade',8,true)
@@ -860,7 +881,10 @@ function proteger(x=-999,y=-999,bx=-999,by=-999){
  if(!alvos.length)medirAlvos()
  for(let i=0;i<alvos.length;i++){
   const a=alvos[i],extra=a.velado?2:0
-  const velar=(Math.abs(a.cx-x)<a.w+10+extra&&Math.abs(a.cy-y)<a.h+14+extra)||
+  // Os pés ficam 11 unidades abaixo do centro. A margem das setas
+  // maiores evita atenuá-las quando Lia está só encostada no chão.
+  const margemY=(a.bit&3)?9:14
+  const velar=(Math.abs(a.cx-x)<a.w+10+extra&&Math.abs(a.cy-y)<a.h+margemY+extra)||
               (Math.abs(a.cx-bx)<a.w+11+extra&&Math.abs(a.cy-by)<a.h+10+extra)
   if(velar===a.velado)continue
   a.velado=velar
@@ -904,9 +928,9 @@ palco.addEventListener('pointerdown',e=>{
   return
  }
  const r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
- if(estado==='menu'&&pad.touch&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
-   const nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
-   if(txt!==null)fila.push({id:nome?'nome':'codigo',texto:txt})
+ if(estado==='menu'&&pad.touch&&x>=120&&x<264&&y>=66&&y<83){
+   const txt=prompt('Nome do personagem')
+   if(txt!==null)fila.push({id:'nome',texto:txt})
    return
  }
  if((estado==='pergunta'||estado==='enviado')&&y>=186&&x<160&&pad.touch){
@@ -943,7 +967,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 </script>
 <script src="index.js?v=e6e01f4dd0175ec3"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":21254372,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":21273020,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 GODOT_CONFIG.canvas = document.getElementById('canvas');
 const engine = new Engine(GODOT_CONFIG);

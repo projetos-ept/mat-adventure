@@ -279,7 +279,7 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
  --forma:polygon(13% 0,87% 0,87% 5%,95% 5%,95% 13%,100% 13%,100% 87%,95% 87%,95% 95%,87% 95%,87% 100%,13% 100%,13% 95%,5% 95%,5% 87%,0 87%,0 13%,5% 13%,5% 5%,13% 5%);
  --tinta:#a6ecff;--luz:#284879;--placa:#142a57;--base:#4e90d0;
  --face:#eaffff;--reflexo:#7bddff;--contorno:#051134;
- width:calc(1.24 * var(--u));height:max(44px,calc(1.08 * var(--u)));bottom:var(--b)
+ width:calc(1.36 * var(--u));height:max(44px,calc(1.17 * var(--u)));bottom:var(--b)
 }
 #comandos .seta::before{inset:0;background:linear-gradient(to bottom,#eaffff 9%,var(--tinta) 9% 77%,var(--base) 77% 95%,#070d2b 95%)}
 #comandos .seta::after{
@@ -292,9 +292,9 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos button.seta.hit::before{background:#fffcd9}
 #comandos button.seta.hit::after{inset:7% 4% 4%;background:linear-gradient(#fff3ae 9%,#ffdf66 9% 57%,#ffb741 57% 91%,#d0682b 91%)}
 #comandos #esquerda{left:var(--l)}
-#comandos #direita{left:calc(var(--l) + 1.46 * var(--u))}
+#comandos #direita{left:calc(var(--l) + 1.60 * var(--u))}
 #comandos #descer{
- left:calc(var(--l) + 2.9 * var(--u));width:var(--u);height:var(--u);bottom:calc(var(--b) + .04 * var(--u));
+ left:calc(var(--l) + 3.13 * var(--u));width:var(--u);height:var(--u);bottom:calc(var(--b) + .04 * var(--u));
  --tinta:#c6c3ff;--luz:#40366a;--placa:#25204c;--base:#7971b7;--face:#f4edff;--reflexo:#b2a3ff
 }
 #comandos #descer svg{width:66%;height:66%;margin-bottom:2%}
@@ -328,7 +328,7 @@ body{background:#0d0b1d;font-family:system-ui,sans-serif;touch-action:none;user-
 #comandos #pausa{left:var(--l);bottom:min(calc(var(--b) + 2.43 * var(--u)),calc(.63 * var(--cena-h)))}
 #comandos #ampliar{right:var(--r);top:var(--alto)}
 #comandos .largo{--corte:10px;bottom:var(--b);width:max-content;height:clamp(39px,calc(var(--u)*.87),60px);padding:0 1.3em;font-size:clamp(12px,calc(.26 * var(--u)),18px);flex-direction:row;gap:7px}
-#comandos #entrar{--tinta:#ffe17b;--placa:#582861;left:calc(var(--l) + var(--espaco)*.5 + .425 * var(--u));translate:-50%;opacity:1;width:clamp(80px,calc(2.22 * var(--u)),144px);padding:0;gap:4px}
+#comandos #entrar{--tinta:#ffe17b;--placa:#582861;left:calc(var(--l) + var(--espaco)*.5 + .50 * var(--u));translate:-50%;opacity:1;width:clamp(80px,calc(2.22 * var(--u)),144px);padding:0;gap:4px}
 #comandos #entrar svg{width:1.35em;height:1.35em}
 #comandos #menu{left:var(--l)}
 #comandos #repetir{right:var(--r);--tinta:#ffe17b}
@@ -382,7 +382,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','9b423b75268385b6')
+ if(!wasm)url.searchParams.set('v','833063281b2bf273')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -455,6 +455,7 @@ function mostrar(){
 }
 function ajustar(modo,tamanho,opacidade,vibrar,gravar=true){
  pad.modo=preferir(0,modo,2)
+ if(tamanho!==pad.tamanho)alvos.length=0
  pad.tamanho=preferir(1,tamanho,2)
  pad.opacidade=preferir(2,opacidade,3)
  pad.vibrar=preferir(3,vibrar,1)
@@ -485,10 +486,30 @@ const pad=window.matPad={
  },
  // Uma chamada, só um inteiro. 16 bits de controle e três sinalizadores.
  leitura(){return pad.ler()|(pad.touch?65536:0)|(pad.vertical?131072:0)|(fila.length?262144:0)},
+ lerTempo(){return prompt('Código do Tempo · 8 caracteres')},
+ copiarTempo(codigo){
+  const manual=()=>prompt('Selecione e copie o Código do Tempo',codigo)
+  if(!navigator.clipboard?.writeText){manual();return}
+  navigator.clipboard.writeText(codigo).then(()=>fila.push({id:'copiado'}),manual)
+ },
+ editarMapa(atual){return prompt('Código do mapa',atual)},
+ // Só muda a região da seta. Preserve os outros dedos, inclusive num deslize.
+ descida(ativa){
+  if(botaoDescer.hidden===!ativa)return
+  botaoDescer.hidden=!ativa
+  if(!ativa){
+   breves&=~64
+   for(const d of dedos.values()){d.bits&=~64;d.inicio&=~64}
+   ilustrar()
+  }
+  alvos.length=0
+  if(dedos.size)medirAlvos()
+ },
  texto:'',x:0,y:0,
  acao(){const e=fila.shift();if(!e)return '';Object.assign(this,e);return e.id},
  tela(s){
   const andar=s==='jogo'||s==='portal'
+  if(!andar)pad.descida(false)
   // Entrar no alcance do portal não solta os dedos que já estão no controle.
   if(!(andar&&(estado==='jogo'||estado==='portal')))limpar()
   estado=s
@@ -608,7 +629,8 @@ function botao(id,nome,classes,acao,legenda=false){
 }
 botao('esquerda','Esquerda','jogar seta',1)
 botao('direita','Direita','jogar seta',2)
-botao('descer','Descer','poder seta',64)
+const botaoDescer=botao('descer','Descer','poder seta',64)
+botaoDescer.hidden=true
 botao('pular','Pular','jogar',4,true)
 const disparar=botao('disparar','Disparar','poder habilidade',32,true)
 const impulso=botao('impulso','Impulso','poder habilidade',8,true)
@@ -719,9 +741,9 @@ palco.addEventListener('pointerdown',e=>{
   return
  }
  const r=palco.getBoundingClientRect(),x=(e.clientX-r.left)*384/r.width,y=(e.clientY-r.top)*216/r.height
- if(estado==='menu'&&pad.touch&&x>=118&&x<=266&&((y>=66&&y<84)||(y>=110&&y<128))){
-   const nome=y<84,txt=prompt(nome?'Nome do personagem':'Código do mapa')
-   if(txt!==null)fila.push({id:nome?'nome':'codigo',texto:txt})
+ if(estado==='menu'&&pad.touch&&x>=120&&x<264&&y>=66&&y<83){
+   const txt=prompt('Nome do personagem')
+   if(txt!==null)fila.push({id:'nome',texto:txt})
    return
  }
  if((estado==='pergunta'||estado==='enviado')&&y>=186&&x<160&&pad.touch){
@@ -745,7 +767,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 
 <script src="index.js?v=2a627b7864fda30a"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":17523948,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":17542532,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
