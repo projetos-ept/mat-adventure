@@ -91,10 +91,11 @@ body {
 }
 		</style>
 		
-	<link rel="icon" href="index.png"><link rel="manifest" href="manifest.webmanifest">
+	<link rel="icon" href="index.png"><link rel="manifest" href="manifest.webmanifest?v=217248693e0976fa">
 <meta name="theme-color" content="#181029">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mat RPG-JS">
+<meta name="apple-mobile-web-app-title" content="Mat Alt">
 <link rel="apple-touch-icon" href="icone-192.png">
 </head>
 	<body>
@@ -113,47 +114,51 @@ body {
 		</div>
 
 		<style>
-#atalho-app,#painel-app{background:#181430f5;border:2px solid #e4b659;color:#ffe088;border-radius:8px;font-family:system-ui,sans-serif}
-#atalho-app{display:none;position:fixed;z-index:6;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));font-size:clamp(11px,1.7vw,16px);line-height:1.2;font-weight:750;padding:.45em .68em;cursor:pointer}
-@media(orientation:landscape){
- body[data-modo=capa].celular #atalho-app,body[data-modo=capa].touch #atalho-app{display:block}
-}
+#atalho-app,#painel-app{background:#181430fa;border:2px solid #e4b659;color:#ffe088;border-radius:8px;font-family:system-ui,sans-serif}
+#atalho-app{display:none;position:fixed;z-index:100;bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));font-size:clamp(11px,1.7vw,16px);line-height:1.2;font-weight:750;padding:.45em .68em;cursor:pointer}
+body[data-modo=capa] #atalho-app{display:block}
 #atalho-app small{display:block;font-size:.78em;font-weight:600;color:#ddd6fa;margin-top:2px}
 #atalho-app[data-salvo] small{color:#78ffd1}
 #atalho-app:active,#painel-app button:active{background:#544092}
-#painel-app{box-sizing:border-box;width:min(420px,90vw);max-height:90dvh;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vh,22px);font-size:clamp(13px,2vw,16px);line-height:1.4}
+#painel-app{box-sizing:border-box;width:min(430px,90vw);max-height:90dvh;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vh,22px);font-size:clamp(13px,2vw,16px);line-height:1.4}
 #painel-app::backdrop{background:#070420b8}
 #painel-app strong{font-size:1.18em}
 #painel-app p{margin:.6em 0;color:#f2f1ff}
 #painel-app button{font:inherit;font-weight:700;cursor:pointer;border-radius:6px;border:1px solid #9d93cc;padding:.48em .95em;background:#30285c;color:#fff}
-#painel-app #instalar-app{background:#ffdc77;color:#201631;border-color:#ffdc77}
+#painel-app #instalar-app,#painel-app #repetir-app{background:#ffdc77;color:#201631;border-color:#ffdc77}
 #painel-app footer{text-align:right}
 </style>
-<button id="atalho-app" type="button" aria-haspopup="dialog"><span>Instalar</span><small>Salvando…</small></button>
+<button id="atalho-app" data-alt-versao="3d2678f629127bcf-906fec86a222b94c" type="button" aria-haspopup="dialog"><span>Instalar Alt</span><small>Salvando…</small></button>
 <dialog id="painel-app" aria-labelledby="titulo-app">
- <strong id="titulo-app">Aventura Matemática</strong>
+ <strong id="titulo-app">Aventura Matemática · Alt</strong>
  <p id="situacao-app" role="status"></p>
  <p id="instrucao-app"></p>
- <footer><button id="fechar-app" type="button">Voltar</button> <button id="instalar-app" type="button" hidden>Instalar</button></footer>
+ <footer><button id="fechar-app" type="button">Voltar</button>
+ <button id="repetir-app" type="button" hidden>Tentar de novo</button>
+ <button id="instalar-app" type="button" hidden>Instalar</button></footer>
 </dialog>
 <script>
 (()=>{
  const atalho=document.getElementById('atalho-app'), painel=document.getElementById('painel-app')
- const instalar=document.getElementById('instalar-app')
- let pedido=null, salvo=false, falhou=false, nova=false, iniciou=false
- let instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+ const instalar=document.getElementById('instalar-app'), repetir=document.getElementById('repetir-app')
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const suporta=window.isSecureContext&&'serviceWorker' in navigator
+ let instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
+ let pedido=null, salvo=false, falhou=false, nova=false, iniciou=false, registro=null
  function mostrar(){
-  atalho.querySelector('span').textContent=instalado?'No aparelho':'Instalar'
+  atalho.querySelector('span').textContent=instalado?'Mat Alt':falhou?'Jogar offline':'Instalar Alt'
   atalho.querySelector('small').textContent=nova?'Atualização':salvo?'Offline pronto':falhou?'Só online':'Salvando…'
   atalho.toggleAttribute('data-salvo',salvo)
-  instalar.hidden=!pedido||instalado
-  document.getElementById('situacao-app').textContent=nova?'Atualização pronta. Feche todas as janelas do jogo e abra de novo para usar a nova versão.':
-   salvo?'Jogo salvo neste navegador. Agora você pode abrir e jogar sem internet.':
-   falhou?'Não foi possível salvar o jogo offline. Verifique o espaço livre e abra de novo com internet.':
+  instalar.hidden=!pedido||instalado||!salvo||nova
+  repetir.hidden=!falhou||!suporta
+  document.getElementById('situacao-app').textContent=nova?'Atualização pronta. Feche as janelas da Alt e abra o jogo de novo.':
+   salvo?'A edição Alt está salva neste navegador. Você já pode jogar sem internet.':
+   !suporta?'Abra o jogo por HTTPS em um navegador com suporte a aplicativos offline.':
+   falhou?'Não foi possível salvar a Alt. Confira a conexão e o espaço livre no aparelho.':
    'Salvando o jogo para uso offline. Mantenha a conexão até aparecer “Offline pronto”.'
-  document.getElementById('instrucao-app').textContent=instalado?'O navegador guarda os recordes e as opções neste aparelho.':
-   pedido?'Toque em Instalar para adicionar o jogo à tela inicial.':
+  document.getElementById('instrucao-app').textContent=!salvo||nova?'':
+   instalado?'O progresso e as opções ficam neste aparelho.':
+   pedido?'Selecione Instalar para adicionar a Alt aos seus aplicativos.':
    ios?'No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o app uma vez com internet.':
    'No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.'
  }
@@ -161,41 +166,66 @@ body {
  addEventListener('appinstalled',()=>{instalado=true;pedido=null;mostrar()})
  atalho.onclick=()=>{mostrar();painel.showModal()}
  document.getElementById('fechar-app').onclick=()=>painel.close()
+ painel.addEventListener('close',()=>document.getElementById('canvas').focus({preventScroll:true}))
  instalar.onclick=async()=>{
-  if(!pedido)return
+  if(!pedido||!salvo)return
   const evento=pedido
   pedido=null
   try{
    await evento.prompt()
    if((await evento.userChoice).outcome==='accepted'){
     instalado=true
-    if(navigator.storage?.persist)await navigator.storage.persist()
+    await navigator.storage?.persist?.()
    }
   }catch{}finally{mostrar()}
+ }
+ function concluir(ok){salvo=ok;falhou=!ok;mostrar()}
+ function conferir(worker){
+  const canal=new MessageChannel()
+  const terminar=ok=>{
+   clearTimeout(prazo)
+   canal.port1.close()
+   if(worker===registro.active)concluir(ok)
+  }
+  const prazo=setTimeout(()=>terminar(false),90000)
+  canal.port1.onmessage=e=>terminar(e.data===true)
+  try{
+   worker.postMessage({tipo:'offline-alt',versao:atalho.dataset.altVersao},[canal.port2])
+  }catch{terminar(false)}
+ }
+ function acompanhar(worker){
+  if(!worker)return
+  function estado(){
+   if(worker.state==='activated')conferir(worker)
+   if(worker.state==='redundant'&&!registro.active)concluir(false)
+   nova=!!registro.waiting&&!!registro.active
+   mostrar()
+  }
+  worker.addEventListener('statechange',estado)
+  estado()
  }
  window.iniciarOffline=async()=>{
   if(iniciou)return
   iniciou=true
   mostrar()
+  if(!suporta)return concluir(false)
   try{
+   // ready pode devolver a Main, cujo escopo engloba /alt/. Aguardar a Alt.
    const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
-   const acompanhar=()=>{
-    const w=reg.installing
-    if(!w)return
-    w.addEventListener('statechange',()=>{
-     if(w.state==='redundant'&&!reg.active)falhou=true
-     if(w.state==='installed'&&reg.active)nova=true
-     mostrar()
-    })
+   if(reg.scope!==new URL('./',location.href).href)throw new Error('Pasta incorreta')
+   if(reg!==registro){
+    registro=reg
+    reg.addEventListener('updatefound',()=>acompanhar(reg.installing))
    }
-   reg.addEventListener('updatefound',acompanhar)
-   acompanhar()
-   nova=!!reg.waiting&&!!reg.active
-   if(!reg.active&&!reg.installing&&!reg.waiting)throw new Error('Instalação indisponível')
-   await navigator.serviceWorker.ready
-   salvo=true
-  }catch{falhou=true}
-  mostrar()
+   if(!reg.active&&!reg.installing&&!reg.waiting)return concluir(false)
+   acompanhar(reg.active)
+   acompanhar(reg.waiting||reg.installing)
+  }catch{concluir(false)}
+ }
+ repetir.onclick=()=>{
+  falhou=false
+  iniciou=false
+  window.iniciarOffline()
  }
 })()
 </script>
@@ -454,7 +484,7 @@ window.fetch=async(input,opts)=>{
  if(url.origin!==location.origin||!/\/index\.(wasm|pck)$/.test(url.pathname))return original(input,opts)
  const wasm=url.pathname.endsWith('.wasm')
  url.pathname+='.bin'
- if(!wasm)url.searchParams.set('v','bfbc7f015ef054cb')
+ url.searchParams.set('v',wasm?'ff249a1a801983bb':'906fec86a222b94c')
  const r=await original(url,opts)
  if(!r.ok)return r
  const tipo=wasm?'application/wasm':'application/octet-stream'
@@ -947,7 +977,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 </script>
 <script src="index.js?v=e6e01f4dd0175ec3"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":23229260,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":23230588,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 GODOT_CONFIG.canvas = document.getElementById('canvas');
 const engine = new Engine(GODOT_CONFIG);
